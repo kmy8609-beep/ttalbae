@@ -188,7 +188,7 @@ function accept(o){if(orders.length+need(o)>cap())return toast(o.kids?"묶음은
 function maybeCop(){if(cop||copCool>0||G.done<5||hist.length<20)return;if(Math.random()>(night()?.55:.35))return;cop={x:hist[0][0],y:hist[0][1],trail:hist.slice(1),t:20,ang:0};copCool=60;setTimeout(()=>{if(cop){snd("bad");toast("경찰이 따라와요! 20초 버티면 따돌려요",2.6)}},1000)}
 function deliver(o){const late=-Math.min(0,o.t),ok=o.t>=0;let s=ok?(o.temp>70?5:o.temp>40?4:3):late<10?2:1;
  const tip=Math.round(o.pay*Math.max(0,s-3)*.25),tot=Math.round((o.pay+tip-(ok?0:Math.round(o.pay*(late<15?.4:.6))))*payMul());
- G.coin+=Math.max(1,tot);led().earn+=Math.max(1,tot);const hqf=spend(Math.max(1,tot)*.1,"fee","본사 수수료");{const w=wkCur();w.n++;w.c+=Math.max(1,tot)-hqf}G.stars.push(s);if(G.stars.length>20)G.stars.shift();const before=rank()[1];G.done++;
+ G.coin+=Math.max(1,tot);led().earn+=Math.max(1,tot);const hqf=spend(Math.max(1,tot)*.1,"fee","본사 수수료");{const w=wkCur();w.n++;w.c+=Math.max(1,tot)-hqf}G.stars.push(s);if(G.stars.length>20)G.stars.shift();const before=rank()[1];G.done++;ddTick();
  bump("run");if(s===5)bump("five");if(G.rain)bump("rain");if(night())bump("night");if(orders.filter(x=>x.st==="carry").length>1)bump("stack");if(o.vip)bump("vip");
  orders=orders.filter(x=>x!==o);snd(s>=4?"win":"coin");let lp=0;if(!ok&&late>=15)lp=spend(Math.round(o.pay*.2),"fine","지연 패널티");toast(`${"★".repeat(s)}${"☆".repeat(5-s)}  +${Math.max(1,tot)-hqf}코인 (수수료 -${hqf})${!ok?(lp?` · 많이 늦어서 패널티 -${lp}`:" · 늦어서 배달비 깎임"):""}`,2.6);
  const after=rank()[1];if(after!==before){G.gem=(G.gem||0)+10;setTimeout(()=>toast(`등급 업! 이제 ${after} (보석 +10)`,3),2300);if(buildClosures(P.x,P.y)&&CLOSED.size)setTimeout(()=>toast("동네에 공사 구간이 생겼어요! 길을 돌아가요",3),5600)}
@@ -334,6 +334,7 @@ function ui(){$("coinT").textContent=Math.floor(G.coin).toLocaleString()+" 코�
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const PLAYM=10;function playTick(dt){if(!G.pt||G.pt.day!==today())G.pt={day:today(),s:0};G.pt.s+=dt;if(G.pt.s>=PLAYM*60)stampAdd("time",`오늘 ${PLAYM}분 플레이! 도장 1개`)}
 const playMin=()=>G.pt&&G.pt.day===today()?Math.floor(G.pt.s/60):0;
+const ddN=()=>G.dd&&G.dd.d===today()?G.dd.n:0;function ddTick(){if(!G.dd||G.dd.d!==today())G.dd={d:today(),n:0};G.dd.n++;if(G.dd.n===3&&G.att.last===today())setTimeout(()=>stampAdd("att","오늘 배달 3건! 출석 도장 1개"),2600)}
 function stampAdd(k,msg){if(G.stampD.day!==today())G.stampD={day:today(),n:0,k:[]};G.stampD.k=Array.isArray(G.stampD.k)?G.stampD.k:[];if(G.stampD.k.includes(k))return;G.stampD.k.push(k);G.stampD.n++;G.stamp=(G.stamp||0)+1;toast(msg,2.2);save()}
 const yday=()=>new Date(Date.now()-864e5).toDateString();
 const hpToday=()=>{if(G.hp.d!==today())G.hp={d:today(),to:[],pd:G.hp.d,pto:Array.isArray(G.hp.to)?G.hp.to:[]};return G.hp};
@@ -386,7 +387,7 @@ const helpS=()=>`<h2>게임 방법</h2><h3>폰, 컴퓨터 이어하기</h3>`+gBo
 <div class="row"><span><b>회사</b><small>배달 10건부터 라이더를 고용해요. 내가 쉬거나 게임을 꺼도 돈을 벌어 와요</small></span></div>
 <button class="close" data-a="ben" style="background:var(--or);color:#fff">받을 수 있는 선물 보기</button><button data-a="move" style="width:100%;background:var(--soft);margin-top:6px">기록 옮기기 (다른 주소, 다른 폰)</button>`;
 const benS=()=>`<h2>딸배의 전설에서 받을 수 있는 것</h2>
-<div class="row"><span><b>1. 매일 배달 도장 → 진짜 선물</b><small>하루 도장 2개: 접속해서 출석 1개, 10분 이상 플레이 1개</small><small>50개: 보석 20개 · 100개: 빅 스쿠터 · <b style="display:inline;color:var(--or)">200개: 집으로 진짜 선물</b> (정식 출시 후)</small><small>도장은 매일 접속해서 배달해야만 모여요. 순위, 보석, 결제로는 안 늘어나요. 꾸준히 하면 누구나 받아요.</small></span></div>
+<div class="row"><span><b>1. 매일 배달 도장 → 진짜 선물</b><small>하루 도장 2개: 출석하고 배달 3건 하면 1개, 10분 이상 플레이하면 1개</small><small>50개: 보석 20개 · 70개: 빅 스쿠터 · <b style="display:inline;color:var(--or)">100개: 첫 진짜 선물 · 200개: 큰 진짜 선물</b> (정식 출시 후)</small><small>도장은 매일 접속해서 배달해야만 모여요. 순위, 보석, 결제로는 안 늘어나요. 꾸준히 하면 누구나 받아요.</small></span></div>
 <div class="row"><span><b>2. 보석</b><small>등급이 오를 때 10개, 오늘의 목표를 다 하면 5개</small><small>더 빠른 오토바이, 두 배 부스터, 기름 가득에 써요</small></span></div>
 <div class="row"><span><b>3. 매일 저녁 8시 핫타임</b><small>저녁 8시부터 9시까지 배달비 1.5배</small></span></div>
 <div class="row"><span><b>4. 내 배달 회사</b><small>배달 10건이면 회사를 차려요. 라이더가 내가 쉬는 동안에도 돈을 벌어 와요</small></span></div>
@@ -399,9 +400,9 @@ ${G.ben?"":`<button class="close" data-a="benok" style="background:var(--or);col
 let shopTab="gem";
 const shopS=()=>{const tabs=`<div class="tabs"><button data-st="gem" class="${shopTab==="gem"?"on":""}">보석 상점</button><button data-st="stamp" class="${shopTab==="stamp"?"on":""}">배달 도장</button><button data-st="att" class="${shopTab==="att"?"on":""}">출석</button><button data-st="ben" class="${shopTab==="ben"?"on":""}">혜택</button></div>`;
  if(shopTab==="ben")return tabs+benS();if(shopTab==="att")return tabs+attS();
- if(shopTab==="stamp"){const sd=G.stampD.day===today()?G.stampD.n:0,goal=200,cur=(G.stamp||0)%goal;return `<h2>배달 도장</h2>${tabs}<p>하루 도장 2개: 접속해서 출석하면 1개, 10분 이상 플레이하면 1개. 매일 하면 100일이에요.</p><div class="row"><span><small>모은 도장</small><span class="big">${G.stamp||0}개</span><small>오늘 ${sd}/2 · 오늘 플레이 ${Math.min(PLAYM,playMin())}/${PLAYM}분 · 선물까지 ${goal-cur}개</small><i class="bar"><i style="width:${cur/goal*100}%"></i></i></span></div>`+
-  `<div class="stamps">${Array.from({length:30},(_,i)=>`<i class="${i<Math.floor(cur/200*30)?"on":""}"></i>`).join("")}</div><p class="note">동그라미 30개가 다 차면 선물이에요.</p>`+
-  `<h3>도장 선물</h3><div class="row"><span><b>도장 50개</b><small>보석 20개</small></span><button data-a="sg50" ${(G.stamp||0)<50||(G.sg||[]).includes(50)?"disabled":""}>${(G.sg||[]).includes(50)?"받음":"받기"}</button></div><div class="row"><span><b>도장 100개</b><small>빅 스쿠터</small></span><button data-a="sg100" ${(G.stamp||0)<100||(G.sg||[]).includes(100)?"disabled":""}>${(G.sg||[]).includes(100)?"받음":"받기"}</button></div><div class="row"><span><b>도장 200개</b><small>집으로 보내 주는 진짜 선물</small></span><button disabled>준비 중</button></div><p class="note">지금은 테스트 기간이라 진짜 선물은 아직 안 나가요. 도장은 매일 접속해서 배달해야만 모이고, 순위, 보석, 결제로는 늘어나지 않아요.</p>`}
+ if(shopTab==="stamp"){const sd=G.stampD.day===today()?G.stampD.n:0,goal=(G.stamp||0)<100?100:200,cur=Math.min(G.stamp||0,goal);return `<h2>배달 도장</h2>${tabs}<p>하루 도장 2개: 출석하고 배달 3건 하면 1개, 10분 이상 플레이하면 1개. 접속만 하면 안 찍혀요. 첫 진짜 선물(100개)까지 매일 해도 50일이에요.</p><div class="row"><span><small>모은 도장</small><span class="big">${G.stamp||0}개</span><small>오늘 ${sd}/2 · 오늘 배달 ${Math.min(3,ddN())}/3 · 오늘 플레이 ${Math.min(PLAYM,playMin())}/${PLAYM}분 · ${goal===100?"첫 진짜 선물":"큰 진짜 선물"}까지 ${goal-cur}개</small><i class="bar"><i style="width:${cur/goal*100}%"></i></i></span></div>`+
+  `<div class="stamps">${Array.from({length:30},(_,i)=>`<i class="${i<Math.floor(cur/goal*30)?"on":""}"></i>`).join("")}</div><p class="note">동그라미 30개가 다 차면 진짜 선물이에요.</p>`+
+  `<h3>도장 선물</h3><div class="row"><span><b>도장 50개</b><small>보석 20개</small></span><button data-a="sg50" ${(G.stamp||0)<50||(G.sg||[]).includes(50)?"disabled":""}>${(G.sg||[]).includes(50)?"받음":"받기"}</button></div><div class="row"><span><b>도장 70개</b><small>빅 스쿠터</small></span><button data-a="sg100" ${(G.stamp||0)<70||(G.sg||[]).includes(100)?"disabled":""}>${(G.sg||[]).includes(100)?"받음":"받기"}</button></div><div class="row"><span><b>도장 100개</b><small>첫 진짜 선물 (커피 기프티콘 같은 작은 선물)</small></span><button disabled>준비 중</button></div><div class="row"><span><b>도장 200개</b><small>집으로 보내 주는 큰 진짜 선물</small></span><button disabled>준비 중</button></div><p class="note">지금은 테스트 기간이라 진짜 선물은 아직 안 나가요. 도장은 매일 접속해서 배달해야만 모이고, 순위, 보석, 결제로는 늘어나지 않아요.</p>`}
  const own=i=>G.bikes.includes(i);return `<h2>보석 상점</h2>${tabs}<p class="note">보석은 등급이 오를 때 10개, 오늘의 목표를 다 하면 5개씩 받아요.</p><h3>오토바이</h3>`+
  BIKES.map((b,i)=>`<div class="row"><span><b>${b[0]}${G.bike===i?" (타는 중)":""}</b><small>${b[3]}</small></span><button data-bike="${i}" ${G.bike===i||(!own(i)&&(G.gem||0)<b[1])?"disabled":""}>${G.bike===i?"타는 중":own(i)?"타기":b[1]+" 보석"}</button></div>`).join("")+
  `<h3>보석 교환소</h3><div class="row"><span><b>코인으로 보석 1개</b><small>하루 10번까지, 바꿀수록 조금씩 비싸져요 (오늘 ${gxN()}/10)</small></span><button data-a="gx" ${gxN()>=10||G.coin<gxCost()?"disabled":""}>${gxN()>=10?"내일 또":gxCost().toLocaleString()+" 코인"}</button></div><h3>부스터</h3><div class="row"><span><b>두 배 부스터 10분</b><small>배달비가 두 배${boostOn()?" (켜져 있어요, 10분 더 늘어나요)":""}</small></span><button data-a="boost" ${(G.gem||0)<5?"disabled":""}>5 보석</button></div><div class="row"><span><b>기름 가득</b><small>어디서든 바로 기름을 채워요</small></span><button data-a="fillfuel" ${(G.gem||0)<2||G.fuel>=maxFuel()?"disabled":""}>2 보석</button></div>`+
@@ -460,7 +461,7 @@ $("sheet").addEventListener("click",e=>{if(e.target.id==="sheet")return closeShe
  if(d.a==="navhq"){navHQ=true;return closeSheet()}
  if(d.st){shopTab=d.st;return render()}
  if(d.a==="benok"){G.ben=true;save();closeSheet();if(G.att.last!==today())openSheet(attS);return}
- if(d.a==="att"&&G.att.last!==today()){G.att.streak=G.att.last===yday()?G.att.streak+1:1;G.att.last=today();ATT[(G.att.streak-1)%7][1]();snd("win");stampAdd("att",`출석 ${G.att.streak}일째! 도장 1개`)}
+ if(d.a==="att"&&G.att.last!==today()){G.att.streak=G.att.last===yday()?G.att.streak+1:1;G.att.last=today();ATT[(G.att.streak-1)%7][1]();snd("win");if(ddN()>=3)stampAdd("att",`출석 ${G.att.streak}일째! 도장 1개`);else toast(`출석 ${G.att.streak}일째! 오늘 배달 3건 하면 출석 도장이 찍혀요`,2.6)}
  if(d.help){const H=hpToday();if(H.to.length<5&&!H.to.includes(d.help)&&d.help!==UID){H.to.push(d.help);const c=30+Math.floor(G.done/2);G.coin+=c;snd("coin");toast(`친구 가게 배달을 도와줬어요! +${c}코인`,2.2);pushRank(true)}}
  if(d.a==="gx"){if(G.gx.day!==today())G.gx={day:today(),n:0};const c=gxCost();if(G.gx.n<10&&G.coin>=c){G.coin-=c;G.gx.n++;G.gem=(G.gem||0)+1;snd("coin")}}
  if(d.a==="hq"){const c=hqCost();if(c&&G.coin>=c){G.coin-=c;G.hq=(G.hq||0)+1;snd("win");toast(`본사 ${G.hq}단계! 배달비 +${5*G.hq}%`,2)}}
@@ -470,7 +471,7 @@ $("sheet").addEventListener("click",e=>{if(e.target.id==="sheet")return closeShe
  if(d.a==="boost"&&(G.gem||0)>=5){G.gem-=5;G.boostT=Math.max(Date.now(),G.boostT||0)+600000;snd("win");toast("10분 동안 배달비 두 배!",2)}
  if(d.a==="fillfuel"&&(G.gem||0)>=2&&G.fuel<maxFuel()){G.gem-=2;G.fuel=maxFuel();snd("coin")}
  if(d.a==="sg50"&&(G.stamp||0)>=50&&!(G.sg||[]).includes(50)){G.sg=[...(G.sg||[]),50];G.gem=(G.gem||0)+20;snd("win")}
- if(d.a==="sg100"&&(G.stamp||0)>=100&&!(G.sg||[]).includes(100)){G.sg=[...(G.sg||[]),100];if(!G.bikes.includes(1))G.bikes.push(1);snd("win");toast("빅 스쿠터를 받았어요! 상점에서 타기",2.5)}
+ if(d.a==="sg100"&&(G.stamp||0)>=70&&!(G.sg||[]).includes(100)){G.sg=[...(G.sg||[]),100];if(!G.bikes.includes(1))G.bikes.push(1);snd("win");toast("빅 스쿠터를 받았어요! 상점에서 타기",2.5)}
  if(d.up){const u=UP.find(x=>x[0]===d.up),c=cost(u,G.lv[d.up]);if(c&&G.coin>=c){G.coin-=c;G.lv[d.up]++;if(d.up==="tank")G.fuel=maxFuel();snd("win")}}
  if(d.col){const i=+d.col;if(!G.owned.includes(i)){if(G.coin<COLORS[i][1])return;G.coin-=COLORS[i][1];G.owned.push(i)}G.color=i;snd("tap")}
  if(d.m){const D=dm();if(d.m==="ALL"){if(D.got.length===3&&!D.all){D.all=true;G.coin+=100+G.done*5;G.gem=(G.gem||0)+5;snd("win")}}else if(!D.got.includes(d.m)){const m=MISS.find(x=>x[0]===d.m);if((D.prog[d.m]||0)>=m[2]){D.got.push(d.m);G.coin+=40+G.done*2;snd("coin")}}}
