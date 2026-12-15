@@ -187,10 +187,10 @@ const need=o=>o.kids?2:1;
 function accept(o){if(orders.length+need(o)>cap())return toast(o.kids?"묶음은 배달통이 2칸 비어야 해요":"배달통이 꽉 찼어요");avail=avail.filter(x=>x!==o);(o.kids||[o]).forEach(k=>{const d1=tileD(P.x,P.y,k.r.x,k.r.y);k.lim=Math.round((12+(d1+k.d)*.55)*(1+.08*tier())*(o.kids?1.15:1));k.t=k.lim;k.st="pickup";k.temp=100;orders.push(k)});snd("tap");if(G.tut<2)G.tut=2;toast(`${o.r.name}로 가요`)}
 function maybeCop(){if(cop||copCool>0||G.done<5||hist.length<20)return;if(Math.random()>(night()?.55:.35))return;cop={x:hist[0][0],y:hist[0][1],trail:hist.slice(1),t:20,ang:0};copCool=60;setTimeout(()=>{if(cop){snd("bad");toast("경찰이 따라와요! 20초 버티면 따돌려요",2.6)}},1000)}
 function deliver(o){const late=-Math.min(0,o.t),ok=o.t>=0;let s=ok?(o.temp>70?5:o.temp>40?4:3):late<10?2:1;
- const tip=Math.round(o.pay*Math.max(0,s-3)*.25),tot=Math.round((o.pay+tip-(ok?0:Math.round(o.pay*.4)))*payMul());
+ const tip=Math.round(o.pay*Math.max(0,s-3)*.25),tot=Math.round((o.pay+tip-(ok?0:Math.round(o.pay*(late<15?.4:.6))))*payMul());
  G.coin+=Math.max(1,tot);led().earn+=Math.max(1,tot);const hqf=spend(Math.max(1,tot)*.1,"fee","본사 수수료");{const w=wkCur();w.n++;w.c+=Math.max(1,tot)-hqf}G.stars.push(s);if(G.stars.length>20)G.stars.shift();const before=rank()[1];G.done++;
  bump("run");if(s===5)bump("five");if(G.rain)bump("rain");if(night())bump("night");if(orders.filter(x=>x.st==="carry").length>1)bump("stack");if(o.vip)bump("vip");
- orders=orders.filter(x=>x!==o);snd(s>=4?"win":"coin");toast(`${"★".repeat(s)}${"☆".repeat(5-s)}  +${Math.max(1,tot)-hqf}코인 (수수료 -${hqf})`,2.2);
+ orders=orders.filter(x=>x!==o);snd(s>=4?"win":"coin");let lp=0;if(!ok&&late>=15)lp=spend(Math.round(o.pay*.2),"fine","지연 패널티");toast(`${"★".repeat(s)}${"☆".repeat(5-s)}  +${Math.max(1,tot)-hqf}코인 (수수료 -${hqf})${!ok?(lp?` · 많이 늦어서 패널티 -${lp}`:" · 늦어서 배달비 깎임"):""}`,2.6);
  const after=rank()[1];if(after!==before){G.gem=(G.gem||0)+10;setTimeout(()=>toast(`등급 업! 이제 ${after} (보석 +10)`,3),2300);if(buildClosures(P.x,P.y)&&CLOSED.size)setTimeout(()=>toast("동네에 공사 구간이 생겼어요! 길을 돌아가요",3),5600)}
  if(G.tut<9){G.tut=9;setTimeout(()=>toast("첫 배달 성공! 이제 마음껏 달려요",3),2300)}
  if(G.done===10)setTimeout(()=>toast("배달 회사를 차릴 수 있어요! 회사 버튼",3.5),4800);if(G.done===10&&!gLinked()&&!inApp())setTimeout(()=>toast("폰, 컴퓨터에서 같이 하려면 위쪽 ? → 구글로 이어하기",4),7000);if(G.done===3&&!G.nick)setTimeout(()=>{if(!sheetFn&&!G.nick){toast("이름을 정하면 순위표에 올라가고 친구한테 선물도 받아요!",3.5);openSheet(rankS)}},2600);save();pushRank()}
@@ -366,7 +366,7 @@ const helpS=()=>`<h2>게임 방법</h2><h3>폰, 컴퓨터 이어하기</h3>`+gBo
 <h3>기본</h3><div class="row"><span><b>운전</b><small>화면을 누른 채 끌면 그쪽으로 달려요. 가던 반대 방향으로 끌면 브레이크</small></span></div>
 <div class="row"><span><b>배달</b><small>배달 앱에서 주문 받기 → 주황 동그라미 가게에서 잠깐 멈추기 → 파란 동그라미 손님 집에서 잠깐 멈추기</small><small>빨리, 따뜻하게 갖다줄수록 별점과 팁이 올라가요. 차에 부딪히면 음식이 식어요</small></span></div>
 <div class="row"><span><b>기름</b><small>떨어지면 아주 느려져요. 주유소에 멈춰 있으면 채워져요 (기름 5칸에 1코인)</small></span></div>
-<div class="row"><span><b>나가는 돈</b><small>배달비의 10%는 본사 수수료, 아침 6시마다 보험료 (10코인 + 배달 5건마다 1), 기름값, 벌금</small><small>돈이 나갈 때마다 코인 밑에 빨갛게 보여요. 회사 버튼에서 오늘 장부를 볼 수 있어요</small></span></div><div class="row"><span><b>신호</b><small>빨간불에 지나가면 벌금 5코인. 위쪽 "앞 신호"를 보고 달려요</small></span></div>
+<div class="row"><span><b>나가는 돈</b><small>배달비의 10%는 본사 수수료, 아침 6시마다 보험료 (10코인 + 배달 5건마다 1), 기름값, 벌금</small><small>늦으면 배달비 40% 깎이고, 15초 넘게 늦으면 60% 깎이고 지연 패널티(배달비 20%)까지. 주문 취소는 배달비 20%, 음식 들고 취소하면 음식값 변상 50%</small><small>돈이 나갈 때마다 코인 밑에 빨갛게 보여요. 회사 버튼에서 오늘 장부를 볼 수 있어요</small></span></div><div class="row"><span><b>신호</b><small>빨간불에 지나가면 벌금 5코인. 위쪽 "앞 신호"를 보고 달려요</small></span></div>
 <h3>할증 (배달비가 올라가요)</h3>
 <div class="row"><span><b>밤 (저녁 8시~새벽 2시)</b><small>배달비 +30%</small></span><b style="color:#e03131">+30%</b></div>
 <div class="row"><span><b>새벽 (2시~6시)</b><small>주문은 드문드문, 대신 배달비가 제일 비싸요</small></span><b style="color:#e03131">+60%</b></div>
@@ -449,7 +449,7 @@ $("sheet").addEventListener("click",e=>{if(e.target.id==="sheet")return closeShe
  if(d.a==="renick"){G.nick="";return render()}
  if(d.rt){rankTab=d.rt;return render()}
  if(d.acc){const o=avail.find(x=>x.id==+d.acc);if(o)accept(o);return closeSheet()}
- if(d.cancel){orders=orders.filter(x=>x.id!=+d.cancel);G.stars.push(2);if(G.stars.length>20)G.stars.shift();toast("주문을 취소했어요. 별점이 조금 내려가요",2);snd("bad")}
+ if(d.cancel){const o=orders.find(x=>x.id==+d.cancel);orders=orders.filter(x=>x.id!=+d.cancel);G.stars.push(2);if(G.stars.length>20)G.stars.shift();const cp=o?spend(Math.round(o.pay*(o.st==="carry"?.5:.2)),"fine",o.st==="carry"?"음식값 변상":"취소 패널티"):0;toast(o&&o.st==="carry"?`음식을 들고 취소했어요. 음식값 변상 -${cp}, 별점도 내려가요`:`주문을 취소했어요. 패널티 -${cp}, 별점도 내려가요`,2.6);snd("bad")}
  if(d.a==="navhq"){navHQ=true;return closeSheet()}
  if(d.st){shopTab=d.st;return render()}
  if(d.a==="benok"){G.ben=true;save();closeSheet();if(G.att.last!==today())openSheet(attS);return}
@@ -488,7 +488,7 @@ function spend(n,kind,label){n=Math.min(Math.max(0,Math.round(n)),Math.floor(G.c
 function cdTick(dt){if(CD.t>0){CD.t-=dt;if(CD.t<=0)$("cd").hidden=true}}
 const insFee=()=>10+Math.floor(G.done/5);
 let insPrev=-1;function insTick(){const was=insPrev;insPrev=G.min;if(was>=0&&was<360&&G.min>=360&&G.done>=3){const n=spend(insFee(),"ins","보험료");if(n)setTimeout(()=>toast(`아침 6시, 유상운송 보험료 ${n}코인이 나갔어요`,2.6),300)}}
-const ledS=()=>{const L=led(),out=L.fuel+L.fee+L.ins+L.fine+(L.rest||0)+(L.gift||0),net=L.earn-out+L.mk;return `<h3>오늘 장부</h3><div class="row"><span><small>번 돈 (배달)</small><b>+${L.earn.toLocaleString()}코인</b><small>나간 돈: 본사 수수료 ${L.fee.toLocaleString()} · 기름 ${L.fuel.toLocaleString()} · 보험료 ${L.ins.toLocaleString()} · 벌금 ${L.fine.toLocaleString()} · 휴식, 간식 ${(L.rest||0).toLocaleString()} · 선물 ${(L.gift||0).toLocaleString()}</small><small>코인 거래소 ${L.mk>=0?"+":""}${Math.round(L.mk).toLocaleString()}</small><span class="big" style="color:${net>=0?"#2f9e44":"#e03131"}">${net>=0?"+":""}${Math.round(net).toLocaleString()}코인</span><small>업그레이드, 보석 교환에 쓴 돈은 빼고 계산했어요</small></span></div>`};
+const ledS=()=>{const L=led(),out=L.fuel+L.fee+L.ins+L.fine+(L.rest||0)+(L.gift||0),net=L.earn-out+L.mk;return `<h3>오늘 장부</h3><div class="row"><span><small>번 돈 (배달)</small><b>+${L.earn.toLocaleString()}코인</b><small>나간 돈: 본사 수수료 ${L.fee.toLocaleString()} · 기름 ${L.fuel.toLocaleString()} · 보험료 ${L.ins.toLocaleString()} · 벌금, 패널티 ${L.fine.toLocaleString()} · 휴식, 간식 ${(L.rest||0).toLocaleString()} · 선물 ${(L.gift||0).toLocaleString()}</small><small>코인 거래소 ${L.mk>=0?"+":""}${Math.round(L.mk).toLocaleString()}</small><span class="big" style="color:${net>=0?"#2f9e44":"#e03131"}">${net>=0?"+":""}${Math.round(net).toLocaleString()}코인</span><small>업그레이드, 보석 교환에 쓴 돈은 빼고 계산했어요</small></span></div>`};
 
 // ---------- 편의점, 쉼터 ----------
 const SNACK=[["캔커피",15,20,"졸음이 조금 깨요"],["컵라면",25,35,"든든하게 한 끼"],["에너지 드링크",45,60,"확 깨요! 대신 비싸요"]];
