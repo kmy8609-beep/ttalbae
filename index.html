@@ -439,6 +439,7 @@ $("sheet").addEventListener("click",e=>{if(e.target.id==="sheet")return closeShe
  if(d.gift){giftTo=d.gift;sheetFn=giftS;return render()}
  if(d.gsend){const i=+d.gsend,x=SNACK[i],c=x&&snackP(x[1]);if(x&&giftTo&&gfsN()<10&&G.coin>=c){spend(c,"gift","선물");if(!G.gfs||G.gfs.d!==today())G.gfs={d:today(),n:0};G.gfs.n++;G.gf=(G.gf||[]).concat([{to:giftTo,i,k:UID.slice(-6)+Date.now().toString(36)}]).slice(-20);snd("coin");toast(`${x[0]} 선물 보냈어요!`,2);save();pushRank(true)}return render()}
  if(d.eat){const i=+d.eat,x=SNACK[i];if(x&&G.bag&&G.bag[i]>0){G.bag[i]--;G.tired=Math.max(0,(G.tired||0)-x[2]);snd("coin");toast(`선물 받은 ${x[0]} 냠! 체력 +${x[2]}`,2);save()}return render()}
+ if(d.snackb){const i=+d.snackb,x=SNACK[i];G.bag=Array.isArray(G.bag)?G.bag:[0,0,0];if(x&&nearShop()&&G.coin>=snackP(x[1])&&(G.bag[i]||0)<5){spend(snackP(x[1]),"rest",x[0]);G.bag[i]=(G.bag[i]||0)+1;snd("coin");toast(`${x[0]} 가방에 넣었어요. 체력 칸을 누르면 먹어요`,2.2);save()}return render()}
  if(d.snack){const x=SNACK[+d.snack];if(x&&nearShop()&&G.coin>=snackP(x[1])){spend(snackP(x[1]),"rest",x[0]);G.tired=Math.max(0,(G.tired||0)-x[2]);snd("coin");toast(`${x[0]} 냠! 체력 +${x[2]}`,2)}return render()}
  if(d.mklev){G.mkset.lev=+d.mklev;return render()}
  if(d.mkpct){G.mkset.pct=+d.mkpct;return render()}
@@ -496,9 +497,9 @@ const ledS=()=>{const L=led(),out=L.fuel+L.fee+L.ins+L.fine+(L.rest||0)+(L.gift|
 const SNACK=[["캔커피",15,20,"졸음이 조금 깨요"],["컵라면",25,35,"든든하게 한 끼"],["에너지 드링크",45,60,"확 깨요! 대신 비싸요"]];
 const snackP=b=>b+Math.floor(G.done/10);
 const nearShop=()=>GAS.concat(CAFE).find(g=>Math.hypot(P.x-g.x,P.y-g.y)<46);
-const storeS=()=>{const at=nearShop();return `<h2>${at&&at.k==="cafe"?"쉼터":"주유소"} 편의점</h2><p class="note">체력 ${Math.round(100-(G.tired||0))}/100 · 사 먹으면 바로 체력이 차요</p>`+
- SNACK.map((x,i)=>`<div class="row"><span><b>${x[0]}</b><small>체력 +${x[2]} · ${x[3]}</small></span><button data-snack="${i}" ${!at||G.coin<snackP(x[1])||(G.tired||0)<=0?"disabled":""}>${snackP(x[1])} 코인</button></div>`).join("")+
- `<p class="note">쉼터에 멈춰 있으면 천천히 차요 (체력 4칸에 1코인). 편의점은 빨리 차는 대신 더 비싸요.</p><button data-a="gcopen" style="width:100%;background:#8d5524;color:#fff;margin-bottom:6px">카톡으로 간식 보내기 / 코드 받기</button>`+((G.bag||[]).some(n=>n>0)?`<p class="note">선물 받은 간식이 있어요! 위쪽 체력 칸을 눌러 먹어요.</p>`:"")};
+const storeS=()=>{const at=nearShop();return `<h2>${at&&at.k==="cafe"?"쉼터":"주유소"} 편의점</h2><p class="note">체력 ${Math.round(100-(G.tired||0))}/100 · 바로 먹거나, 가방에 넣어 두고 나중에 먹어요 (가방은 간식마다 5개까지)</p>`+
+ SNACK.map((x,i)=>`<div class="row"><span><b>${x[0]}</b><small>체력 +${x[2]} · ${x[3]}</small></span><span style="display:flex;gap:6px"><button data-snack="${i}" ${!at||G.coin<snackP(x[1])||(G.tired||0)<=0?"disabled":""}>먹기 ${snackP(x[1])}</button><button data-snackb="${i}" style="background:#8d5524;color:#fff" ${!at||G.coin<snackP(x[1])||((G.bag||[])[i]||0)>=5?"disabled":""}>가방에 ${((G.bag||[])[i]||0)}/5</button></span></div>`).join("")+
+ `<p class="note">쉼터에 멈춰 있으면 천천히 차요 (체력 4칸에 1코인). 편의점은 빨리 차는 대신 더 비싸요.</p><button data-a="gcopen" style="width:100%;background:#8d5524;color:#fff;margin-bottom:6px">카톡으로 간식 보내기 / 코드 받기</button>`+((G.bag||[]).some(n=>n>0)?`<p class="note">가방에 간식이 있어요! 위쪽 체력 칸을 누르면 어디서든 먹어요.</p>`:"")};
 function storeTick(){const b=$("bStore"),sp=Math.hypot(P.vx,P.vy);b.hidden=!(G.done>=3&&sp<40&&nearShop()&&!sheetFn)}
 
 // ---------- 간식 선물, 가방 ----------
@@ -506,8 +507,8 @@ let giftTo=null;
 const gfsN=()=>G.gfs&&G.gfs.d===today()?G.gfs.n:0;
 const giftS=()=>{const r=(rankRows||[]).find(x=>x.id===giftTo),nm=r?esc(String(r.name||"친구").slice(0,10)):"친구";return `<h2>${nm}님한테 간식 선물</h2><p class="note">오늘 선물 ${gfsN()}/10 · 친구가 다음에 들어오면 간식 가방에 들어가요</p>`+
  SNACK.map((x,i)=>`<div class="row"><span><b>${x[0]}</b><small>체력 +${x[2]}</small></span><button data-gsend="${i}" ${gfsN()>=10||G.coin<snackP(x[1])?"disabled":""}>${snackP(x[1])} 코인</button></div>`).join("")+`<button data-a="backfr" style="width:100%;background:var(--soft);margin-top:6px">친구 목록으로</button>`};
-const bagS=()=>{const b=G.bag||[0,0,0],tot=b.reduce((a,c)=>a+c,0);return `<h2>간식 가방</h2><p class="note">체력 ${Math.round(100-(G.tired||0))}/100 · 친구한테 선물 받은 간식이에요. 어디서든 먹을 수 있어요</p>`+
- (tot?SNACK.map((x,i)=>b[i]?`<div class="row"><span><b>${x[0]} ${b[i]}개</b><small>체력 +${x[2]}</small></span><button data-eat="${i}" ${(G.tired||0)<=0?"disabled":""}>먹기</button></div>`:"").join(""):`<p>아직 받은 간식이 없어요.</p>`)+`<button data-a="gcopen" style="width:100%;background:#8d5524;color:#fff;margin-top:8px">카톡으로 간식 보내기 / 코드 받기</button>`};
+const bagS=()=>{const b=G.bag||[0,0,0],tot=b.reduce((a,c)=>a+c,0);return `<h2>간식 가방</h2><p class="note">체력 ${Math.round(100-(G.tired||0))}/100 · 사 두거나 선물 받은 간식이에요. 어디서든 먹을 수 있어요</p>`+
+ (tot?SNACK.map((x,i)=>b[i]?`<div class="row"><span><b>${x[0]} ${b[i]}개</b><small>체력 +${x[2]}</small></span><button data-eat="${i}" ${(G.tired||0)<=0?"disabled":""}>먹기</button></div>`:"").join(""):`<p>가방이 비었어요. 주유소나 쉼터 편의점에서 "가방에"를 누르면 사 둘 수 있어요.</p>`)+`<button data-a="gcopen" style="width:100%;background:#8d5524;color:#fff;margin-top:8px">카톡으로 간식 보내기 / 코드 받기</button>`};
 function checkGift(rows){const got=[];G.gotg=Array.isArray(G.gotg)?G.gotg:[];G.bag=Array.isArray(G.bag)?G.bag:[0,0,0];
  for(const r of rows){if(r.id===UID||!Array.isArray(r.gf))continue;for(const g of r.gf){if(!g||g.to!==UID||typeof g.k!=="string"||G.gotg.includes(g.k))continue;const i=+g.i;if(!(i>=0&&i<SNACK.length))continue;G.gotg.push(g.k);G.bag[i]=(G.bag[i]||0)+1;got.push(String(r.name||"친구").slice(0,10)+"님 "+SNACK[i][0])}}
  G.gotg=G.gotg.slice(-200);if(got.length){save();snd("win");setTimeout(()=>toast(`선물 도착! ${got.slice(0,2).join(", ")}${got.length>2?" 외 "+(got.length-2)+"개":""}. 체력 칸을 눌러 먹어요`,4),600)}}
