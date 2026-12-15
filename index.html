@@ -195,7 +195,7 @@ function deliver(o){const late=-Math.min(0,o.t),ok=o.t>=0;let s=ok?(o.temp>70?5:
  if(G.tut<9){G.tut=9;setTimeout(()=>toast("첫 배달 성공! 이제 마음껏 달려요",3),2300)}
  if(G.done===10)setTimeout(()=>toast("배달 회사를 차릴 수 있어요! 회사 버튼",3.5),4800);if(G.done===10&&!gLinked()&&!inApp())setTimeout(()=>toast("폰, 컴퓨터에서 같이 하려면 위쪽 ? → 구글로 이어하기",4),7000);if(G.done===3&&!G.nick)setTimeout(()=>{if(!sheetFn&&!G.nick){toast("이름을 정하면 순위표에 올라가고 친구한테 선물도 받아요!",3.5);openSheet(rankS)}},2600);save();pushRank()}
 // ---------- 업데이트 ----------
-let joy=null;const keys={};let restIn=null;
+let joy=null;const keys={};let restIn=null,restFull=false;
 function update(dt){
  tT-=dt;if(tT<=0)$("toast").classList.remove("on");
  // 라이더 수입은 멈춰도 계속
@@ -228,11 +228,11 @@ function update(dt){
   if(c.dir>0){m=Math.ceil(front/B);dist=m*B-front}else{m=Math.floor((front-2*T)/B);dist=front-(m*B+2*T)}
   const ix=h?m:c.k,iy=h?c.k:m;if(hasLight(ix,iy)&&dist>=0&&dist<34&&light(ix,iy)!==(h?0:1))target=0;
   for(const o of cars){if(o===c||o.axis!==c.axis||o.dir!==c.dir||o.k!==c.k)continue;const g=((h?o.x:o.y)-pos)*c.dir;if(g>0&&g<52)target=Math.min(target,g<44?0:30)}
-  const pg=(h?P.x-c.x:P.y-c.y)*c.dir,lat=Math.abs(h?P.y-c.y:P.x-c.x);if(pg>-10&&pg<95&&lat<34)target=pg<60?0:Math.min(target,25);
+  const pg=(h?P.x-c.x:P.y-c.y)*c.dir,lat=Math.abs(h?P.y-c.y:P.x-c.x);if(!restIn&&pg>-10&&pg<95&&lat<34)target=pg<60?0:Math.min(target,25);
   c.cs=(c.cs??c.v);c.cs+=(target-c.cs)*Math.min(1,dt*4);if(h)c.x+=c.dir*c.cs*dt;else c.y+=c.dir*c.cs*dt;
   if(c.x<-60||c.y<-60||c.x>N*T+60||c.y>N*T+60)c.dead=1;
   if(CLOSED.size){const fx=h?c.x+c.dir*24:c.x,fy=h?c.y:c.y+c.dir*24;if(CLOSED.has(Math.floor(fx/T)+","+Math.floor(fy/T)))c.dead=1}
-  if(P.inv<=0&&Math.abs(c.x-P.x)<(h?28:18)&&Math.abs(c.y-P.y)<(h?18:28)){if(Math.hypot(P.vx,P.vy)<45){c.cs=0;continue}P.inv=1.2;P.stun=.6*(1-.12*G.lv.arm);shake=.3;const a=Math.atan2(P.y-c.y,P.x-c.x);P.vx=Math.cos(a)*160;P.vy=Math.sin(a)*160;P.v=0;
+  if(!restIn&&P.inv<=0&&Math.abs(c.x-P.x)<(h?28:18)&&Math.abs(c.y-P.y)<(h?18:28)){if(Math.hypot(P.vx,P.vy)<45){c.cs=0;continue}P.inv=1.2;P.stun=.6*(1-.12*G.lv.arm);shake=.3;const a=Math.atan2(P.y-c.y,P.x-c.x);P.vx=Math.cos(a)*160;P.vy=Math.sin(a)*160;P.v=0;
    let hurt=false;for(const o of orders)if(o.st==="carry"){o.temp=Math.max(0,o.temp-14*(1-.15*G.lv.arm));hurt=true}snd("hit");toast(hurt?"쿵! 음식이 흔들렸어요":"쿵!",1.2)}}
  cars=cars.filter(c=>!c.dead);
  copCool-=dt;if(cop){cop.t-=dt;let mv=Math.max(140,maxV()*.93)*dt;while(mv>0&&cop.trail.length){const[ax,ay]=cop.trail[0],dx=ax-cop.x,dy=ay-cop.y,d=Math.hypot(dx,dy);if(d<=mv){cop.x=ax;cop.y=ay;mv-=d;cop.trail.shift();if(d>.5)cop.ang=Math.atan2(dy,dx)}else{cop.x+=dx/d*mv;cop.y+=dy/d*mv;cop.ang=Math.atan2(dy,dx);mv=0}}
@@ -250,7 +250,7 @@ function update(dt){
  if(near){P.wait+=dt;if(P.wait>.6){P.wait=0;if(near.st==="pickup"){orders.forEach(x=>{if(x.st==="pickup"&&x.r===near.r){x.st="carry";x.temp=100}});snd("pick");toast(`${near.food} 받았어요! 집으로`);if(G.tut<3)G.tut=3}else deliver(near)}}else P.wait=0;
  // 주유
  const gs=GAS.find(g=>Math.hypot(P.x-g.x,P.y-g.y)<38);if(gs&&sp<50&&G.fuel<maxFuel()&&G.coin>0){const add=Math.min(maxFuel()-G.fuel,30*dt);G.fuel+=add;G.gasAcc=(G.gasAcc||0)+add/5;if(G.gasAcc>=1){const k=Math.floor(G.gasAcc);spend(k,"fuel","기름");G.gasAcc-=k}toast("주유 중…",.3)}
- {const was=restIn;restIn=null;const rc=(G.tired||0)>0&&sp<20?CAFE.find(c=>Math.hypot(P.x-c.x,P.y-c.y)<44):null;if(rc&&G.coin>=1)restIn=rc;if(restIn&&!was){snd("tap");P.v=0;P.vx=0;P.vy=0}if(was&&!restIn&&(G.tired||0)<=0){snd("win");toast("체력이 다 찼어요! 다시 출발",1.8)}}
+ {const was=restIn;restIn=null;const rc=sp<20?CAFE.find(c=>Math.hypot(P.x-c.x,P.y-c.y)<44):null;if(rc)restIn=rc;if(restIn&&!was){snd("tap");P.v=0;P.vx=0;P.vy=0;restFull=(G.tired||0)<=0}if(restIn&&!restFull&&(G.tired||0)<=0){restFull=true;snd("win");toast("체력이 다 찼어요! 움직이면 나가요",2)}}
  if((G.tired||0)>0&&sp<20&&CAFE.some(c=>Math.hypot(P.x-c.x,P.y-c.y)<44)){if(G.coin<1)toast("쉼터 이용료가 없어요. 배달로 조금 벌어 와요",.3);else{const d=Math.min(G.tired,12*dt);G.tired-=d;G.restAcc=(G.restAcc||0)+d/4;if(G.restAcc>=1){const k=Math.floor(G.restAcc);spend(k,"rest","쉼터 이용료");G.restAcc-=k}riderAcc+=riderRate()*dt;toast((G.co.riders?"쉼터 안에서 쉬는 중… 라이더가 두 배로 벌어요":"쉼터 안에서 쉬는 중… 체력 4칸에 1코인")+" · 움직이면 나가요",.3)}}
  if(navHQ&&Math.hypot(P.x-HQ.x,P.y-HQ.y)<40){navHQ=false;toast("본사 도착! 정비를 눌러요",2)}
  G.x=P.x;G.y=P.y;saveT+=dt;if(saveT>8){saveT=0;save()}}
@@ -298,7 +298,7 @@ function draw(){if(!W)return;camX+=(P.x+P.vx*.35-camX)*.12;camY+=(P.y+P.vy*.35-c
  for(const t of tg){cx.beginPath();cx.arc(t.x,t.y,22+pulse,0,Math.PI*2);cx.strokeStyle=t.c;cx.lineWidth=4;cx.stroke();cx.save();cx.translate(t.x,t.y);cx.rotate(-camRot);cx.fillStyle=t.c;cx.font="12px Jua";cx.textAlign="center";cx.textBaseline="bottom";cx.fillText(t.n,0,-26);cx.restore()}
  for(const c of cars)carS(c);
  if(cop){cx.save();cx.translate(cop.x,cop.y);cx.rotate(cop.ang+Math.PI/2);rr(-10,-16,24,40,6,"rgba(0,0,0,.25)");rr(-12,-20,24,40,6,"#f8f9fa");rr(-12,-4,24,10,2,"#212529");const b=Math.floor(clockSec*8)%2;rr(-10,-10,9,5,2,b?"#ff2b2b":"#4dabf7");rr(1,-10,9,5,2,b?"#4dabf7":"#ff2b2b");cx.restore()}
- if(restIn){const bx=(restIn.tx+.5)*T,by=(restIn.ty+.5)*T,f=1-(G.tired||0)/100;cx.save();cx.translate(bx,by);cx.rotate(-camRot);rr(-24,-44,48,9,4,"#0006");rr(-23,-43,46*f,7,3,f>.6?"#40c057":"#fab005");cx.fillStyle="#fff";cx.font="15px Jua";cx.textAlign="center";cx.textBaseline="middle";const zb=Math.sin(clockSec*3)*3;cx.lineWidth=3;cx.strokeStyle="#8d5524";cx.strokeText("Zz",14,-58+zb);cx.fillText("Zz",14,-58+zb);cx.restore()}
+ if(restIn){const bx=(restIn.tx+.5)*T,by=(restIn.ty+.5)*T,f=1-(G.tired||0)/100;bikeS(bx-12,by+10,-Math.PI/2,COLORS[G.color][0]);cx.save();cx.translate(bx,by);cx.rotate(-camRot);rr(-24,-44,48,9,4,"#0006");rr(-23,-43,46*f,7,3,f>.6?"#40c057":"#fab005");cx.fillStyle="#fff";cx.font="15px Jua";cx.textAlign="center";cx.textBaseline="middle";const zb=Math.sin(clockSec*3)*3;cx.lineWidth=3;cx.strokeStyle="#8d5524";const zt=f>=.999?"가득":"Zz";cx.strokeText(zt,14,-58+zb);cx.fillText(zt,14,-58+zb);cx.restore()}
  else if(!(P.inv>0&&Math.floor(P.inv*12)%2))bikeS(P.x,P.y,P.ang,COLORS[G.color][0]);
  cx.restore();
  if(night()){const a=G.min>=1200?Math.min(.5,(G.min-1200)/120*.5):G.min<300?.5:Math.max(0,.5-(G.min-300)/60*.5);cx.fillStyle=`rgba(10,15,45,${a})`;cx.fillRect(0,0,W,H);
