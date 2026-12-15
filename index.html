@@ -109,7 +109,7 @@ const MISS=[["run","배달 5건 하기",5],["five","별 다섯 개 3번 받기",
 const BIKES=[["기본 스쿠터",0,{},"처음 받은 오토바이"],["빅 스쿠터",30,{v:1.1},"최고 속도 +10%"],["전기 바이크",45,{fuel:.5},"기름이 절반만 닳아요"],["레이싱 바이크",90,{v:1.2,turn:1.3},"속도 +20%, 핸들 +30%"],["황금 바이크",180,{v:1.25,turn:1.3,fuel:.7},"속도 +25%, 기름 30% 덜 닳아요"]];
 const bk=()=>BIKES[G.bike]?BIKES[G.bike][2]:{};
 const CO=[["fleet","라이더 오토바이","모든 라이더 수입 +25%씩",500,2,8],["adv","동네 광고","내 배달비와 라이더 수입 +10%씩",400,1.9,8],["call","콜센터","배달 앱에 주문이 더 많이, 더 빨리",300,1.8,5]];
-const fresh=()=>({coin:30,lv:{eng:0,turn:0,tank:0,box:0,insul:0,arm:0},color:0,owned:[0],done:0,stars:[],dm:null,fuel:100,x:HQ.x,y:HQ.y,min:540,rain:false,co:{riders:0,fleet:0,adv:0,call:0,branch:0,last:Date.now()},best:0,fines:0,nick:"",wk:{id:"",n:0,c:0},gem:10,bikes:[0],bike:0,boostT:0,stamp:0,stampD:{day:"",n:0},tut:0,view:"top",snd:true,ben:false,hq:0,gx:{day:"",n:0},att:{last:"",streak:0},fbox:0,hp:{d:"",to:[],pd:"",pto:[]},hg:[],prz:"",pw:null,tired:0,storm:false,ps:null,mkp:100,mkset:{lev:5,pct:.25},mkst:{n:0,w:0,sum:0,best:0},led:null,insD:-1,sentg:[],bag:[0,0,0],gfs:{d:"",n:0},gf:[],gotg:[]});
+const fresh=()=>({coin:30,lv:{eng:0,turn:0,tank:0,box:0,insul:0,arm:0},color:0,owned:[0],done:0,stars:[],dm:null,fuel:100,x:HQ.x,y:HQ.y,min:540,rain:false,co:{riders:0,fleet:0,adv:0,call:0,branch:0,last:Date.now()},best:0,fines:0,nick:"",wk:{id:"",n:0,c:0},gem:10,bikes:[0],bike:0,boostT:0,stamp:0,stampD:{day:"",n:0},tut:0,view:"top",snd:true,ben:false,hq:0,gx:{day:"",n:0},att:{last:"",streak:0},fbox:0,hp:{d:"",to:[],pd:"",pto:[]},hg:[],prz:"",pw:null,tired:0,storm:false,ps:null,mkp:100,mkset:{lev:5,pct:.25},mkst:{n:0,w:0,sum:0,best:0},led:null,insD:-1,sentg:[],st0:0,gOK:0,bag:[0,0,0],gfs:{d:"",n:0},gf:[],gotg:[]});
 const load=s=>{const f=fresh();return Object.assign(f,s,{wk:Object.assign(f.wk,s.wk||{}),lv:Object.assign(f.lv,s.lv||{}),co:Object.assign(f.co,s.co||{}),owned:Array.isArray(s.owned)&&s.owned.length?s.owned:[0],stars:Array.isArray(s.stars)?s.stars:[],bikes:Array.isArray(s.bikes)&&s.bikes.length?s.bikes:[0],stampD:Object.assign({day:"",n:0},s.stampD||{}),gx:Object.assign({day:"",n:0},s.gx||{}),att:Object.assign({last:"",streak:0},s.att||{}),hp:Object.assign({d:"",to:[],pd:"",pto:[]},s.hp||{}),hg:Array.isArray(s.hg)?s.hg:[],tut:s.tut===undefined&&(s.done||0)>0?9:(s.tut||0)})};
 let G=fresh();try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)G=load(s)}catch(e){}
 if(blocked(G.x,G.y)){G.x=HQ.x;G.y=HQ.y}
@@ -193,7 +193,7 @@ function deliver(o){const late=-Math.min(0,o.t),ok=o.t>=0;let s=ok?(o.temp>70?5:
  orders=orders.filter(x=>x!==o);snd(s>=4?"win":"coin");toast(`${"★".repeat(s)}${"☆".repeat(5-s)}  +${Math.max(1,tot)-hqf}코인 (수수료 -${hqf})`,2.2);
  const after=rank()[1];if(after!==before){G.gem=(G.gem||0)+10;setTimeout(()=>toast(`등급 업! 이제 ${after} (보석 +10)`,3),2300);if(buildClosures(P.x,P.y)&&CLOSED.size)setTimeout(()=>toast("동네에 공사 구간이 생겼어요! 길을 돌아가요",3),5600)}
  if(G.tut<9){G.tut=9;setTimeout(()=>toast("첫 배달 성공! 이제 마음껏 달려요",3),2300)}
- if(G.done===10)setTimeout(()=>toast("배달 회사를 차릴 수 있어요! 회사 버튼",3.5),4800);if(G.done===3&&!G.nick)setTimeout(()=>{if(!sheetFn&&!G.nick){toast("이름을 정하면 순위표에 올라가고 친구한테 선물도 받아요!",3.5);open(rankS)}},2600);save();pushRank()}
+ if(G.done===10)setTimeout(()=>toast("배달 회사를 차릴 수 있어요! 회사 버튼",3.5),4800);if(G.done===10&&!gLinked()&&!inApp())setTimeout(()=>toast("폰, 컴퓨터에서 같이 하려면 위쪽 ? → 구글로 이어하기",4),7000);if(G.done===3&&!G.nick)setTimeout(()=>{if(!sheetFn&&!G.nick){toast("이름을 정하면 순위표에 올라가고 친구한테 선물도 받아요!",3.5);open(rankS)}},2600);save();pushRank()}
 // ---------- 업데이트 ----------
 let joy=null;const keys={};
 function update(dt){
@@ -362,7 +362,7 @@ const garS=()=>{const atHQ=Math.hypot(P.x-HQ.x,P.y-HQ.y)<60;return `<h2>정비</
  `<h3>오토바이</h3><div class="row"><span><b>${BIKES[G.bike][0]} 타는 중</b><small>새 오토바이는 보석으로 사요 (빅 스쿠터 30, 전기 45, 레이싱 90, 황금 180) · 지금 보석 ${G.gem||0}개</small></span><button data-a="bikeshop">오토바이 가게</button></div><h3>색깔</h3><div class="colors">${COLORS.map((c,i)=>`<button data-col="${i}" class="${i===G.color?"on":""}" style="--c:${c[0]}" ${!G.owned.includes(i)&&(G.coin<c[1]||!atHQ)?"disabled":""}><i></i>${G.owned.includes(i)?c[2]:c[1]+" 코인"}</button>`).join("")}</div>`+
  `<h3>설정</h3><div class="row"><span><b>시점</b><small>${G.view==="follow"?"따라가기: 오토바이 앞쪽이 늘 위":"위에서 보기: 지도가 고정"}</small></span><button data-a="view">${G.view==="follow"?"위에서 보기로":"따라가기로"}</button></div><div class="row"><span><b>오토바이 소리</b><small>${G.snd?"켜짐":"꺼짐"}</small></span><button data-a="snd">${G.snd?"끄기":"켜기"}</button></div><h3>오늘의 목표</h3>`+missS()+`<h3>내 기록</h3><div class="row"><span><b>${rank()[1]}</b><small>배달 ${G.done}건${(()=>{const n=RANKS.find(x=>x[0]>G.done);return n?` · ${n[1]}까지 ${n[0]-G.done}건`:" · 최고 등급!"})()} · 신호위반 ${G.fines||0}번</small></span></div>`};
 function missS(){const D=dm(),mr=40+G.done*2,sd=G.stampD.day===today()?G.stampD.n:0;return D.list.map(k=>{const m=MISS.find(x=>x[0]===k),v=Math.min(m[2],D.prog[k]||0),got=D.got.includes(k);return `<div class="row"><span><b>${m[1]}</b><small>${v}/${m[2]} · 보상 ${mr}코인</small></span><button data-m="${k}" ${got||v<m[2]?"disabled":""}>${got?"받음":"받기"}</button></div>`}).join("")+`<div class="row"><span><b>목표 세 개 다 하면</b><small>보너스 ${100+G.done*5}코인 + 보석 5개 · 오늘 도장 ${sd}/2</small></span><button data-m="ALL" ${D.got.length<3||D.all?"disabled":""}>${D.all?"받음":"받기"}</button></div>`}
-const helpS=()=>`<h2>게임 방법</h2><p class="note">지금 상황: ${phase()||"낮"}${surgeTxt()?` · <b style="color:#e03131">${surgeTxt()}</b>`:" · 할증 없음"}</p>
+const helpS=()=>`<h2>게임 방법</h2><h3>폰, 컴퓨터 이어하기</h3>`+gBox()+`<p class="note">지금 상황: ${phase()||"낮"}${surgeTxt()?` · <b style="color:#e03131">${surgeTxt()}</b>`:" · 할증 없음"}</p>
 <h3>기본</h3><div class="row"><span><b>운전</b><small>화면을 누른 채 끌면 그쪽으로 달려요. 가던 반대 방향으로 끌면 브레이크</small></span></div>
 <div class="row"><span><b>배달</b><small>배달 앱에서 주문 받기 → 주황 동그라미 가게에서 잠깐 멈추기 → 파란 동그라미 손님 집에서 잠깐 멈추기</small><small>빨리, 따뜻하게 갖다줄수록 별점과 팁이 올라가요. 차에 부딪히면 음식이 식어요</small></span></div>
 <div class="row"><span><b>기름</b><small>떨어지면 아주 느려져요. 주유소에 멈춰 있으면 채워져요 (기름 5칸에 1코인)</small></span></div>
@@ -424,6 +424,9 @@ $("sheet").addEventListener("click",e=>{if(e.target.id==="sheet")return closeShe
  if(d.a==="mvcopy"){const t=mvCode;try{navigator.clipboard.writeText(t).then(()=>toast("복사했어요!",2),()=>toast("코드를 꾹 눌러 복사해요",2.5))}catch(e){toast("코드를 꾹 눌러 복사해요",2.5)}return}
  if(d.a==="mvget"){const r=mvRead(($("mvIn")||{}).value);mvPend=r&&typeof r==="object"?r:null;mvMsg=mvPend?"":"기록 코드가 맞지 않아요. 처음부터 끝까지 다 붙여 넣었는지 확인해 주세요";return render()}
  if(d.a==="mvok"){if(mvPend){G=load(mvPend);mvPend=null;P.x=G.x;P.y=G.y;if(blocked(P.x,P.y)){P.x=G.x=HQ.x;P.y=G.y=HQ.y}camX=P.x;camY=P.y;save();if(typeof pushRank==="function")pushRank(true);mvMsg="기록을 가져왔어요!";snd("win");ui()}return render()}
+ if(d.a==="gstart"){googleGo();return}
+ if(d.a==="ext"){openExt();return}
+ if(d.a==="plain"){afterStart();return}
  if(d.a==="gcopen"){gcMsg="";sheetFn=codeS;return render()}
  if(d.a==="bag"){sheetFn=bagS;return render()}
  if(d.gcode){const i=+d.gcode,x=SNACK[i],c=x&&snackP(x[1]);if(x&&gfsN()<10&&G.coin>=c){spend(c,"gift","선물");if(!G.gfs||G.gfs.d!==today())G.gfs={d:today(),n:0};G.gfs.n++;gcLast=gcMake(i);const g=gcRead(gcLast);G.sentg=(G.sentg||[]).concat([g.k]).slice(-100);gcMsg=x[0]+" 코드가 나왔어요. 복사해서 카톡으로 보내요!";snd("coin");save()}return render()}
@@ -526,6 +529,23 @@ let mvCode="",mvMsg="",mvPend=null;
 const moveS=()=>`<h2>기록 옮기기</h2><p class="note">다른 주소나 다른 폰으로 내 기록(코인, 보석, 업그레이드, 회사)을 가져가요.</p>
 <h3>1. 지금 기록 꺼내기</h3><button data-a="mvmake" style="width:100%">기록 코드 만들기</button>${mvCode?`<div class="row"><span><small style="user-select:all;-webkit-user-select:all;word-break:break-all;max-height:5.5em;overflow:hidden;display:block">${esc(mvCode)}</small></span><button data-a="mvcopy">복사</button></div><p class="note">복사해서 나한테 카톡으로 보내 두고, 새 주소에서 붙여 넣어요.</p>`:""}
 <h3>2. 기록 가져오기</h3><div class="nick"><input id="mvIn" placeholder="TTB1.…" aria-label="기록 코드"><button data-a="mvget">넣기</button></div>${mvPend?`<p class="note">배달 ${(+mvPend.done||0).toLocaleString()}건, 코인 ${Math.round(+mvPend.coin||0).toLocaleString()} 기록이에요. 지금 기록은 지워지고 이걸로 바뀌어요.</p><button data-a="mvok" style="width:100%">이 기록으로 바꾸기</button>`:""}${mvMsg?`<p class="note">${esc(mvMsg)}</p>`:""}`;
+
+// ---------- 구글로 이어하기 ----------
+let gMsg="";
+const gLinked=()=>{try{const u=window.firebase&&firebase.apps.length&&firebase.auth().currentUser;return !!(u&&!u.isAnonymous)}catch(e){return false}};
+const gMail=()=>{try{return firebase.auth().currentUser.email||""}catch(e){return ""}};
+const inApp=()=>/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|everytimeApp|DaumApps/i.test(navigator.userAgent);
+function openExt(){const u=location.href,ua=navigator.userAgent;if(/Android/i.test(ua)){location.href="intent://"+location.host+location.pathname+"#Intent;scheme=https;package=com.android.chrome;end";return}if(/KAKAOTALK/i.test(ua)){location.href="kakaotalk://web/openExternal?url="+encodeURIComponent(u);return}gMsg="오른쪽 위나 아래 메뉴에서 \"다른 브라우저로 열기\"를 눌러 주세요";render()}
+const gBox=()=>gLinked()?`<p class="note">구글 계정으로 이어져 있어요${gMail()?" ("+esc(gMail())+")":""}. 다른 폰, 컴퓨터에서도 같은 계정으로 "구글로 이어하기"를 누르면 같은 기록이에요.</p>`:
+ (inApp()?`<p class="note">카톡, 인스타 안에서 열면 구글 로그인이 안 돼요. 크롬이나 사파리로 열어 주세요.</p><button data-a="ext" style="width:100%">크롬, 사파리로 열기</button>`:`<button data-a="gstart" style="width:100%">구글로 이어하기 (폰, 컴퓨터 같은 기록)</button>`)+(gMsg?`<p class="note">${esc(gMsg)}</p>`:"");
+const startS=()=>`<h2>딸배의 전설</h2><p>폰과 컴퓨터에서 같은 기록으로 하려면 구글로 시작해요. 안 해도 되고, 나중에 위쪽 ? 에서 해도 돼요.</p>`+gBox()+`<button data-a="plain" style="width:100%;background:var(--soft);margin-top:8px">${gLinked()?"시작하기":"그냥 시작"}</button>`;
+function afterStart(){G.st0=1;save();if(!G.ben){sheetFn=benS;render()}else closeSheet()}
+async function googleGo(){if(inApp()){gMsg="카톡 안에서는 구글 로그인이 안 돼요. 크롬이나 사파리로 열어 주세요";return render()}
+ if(!window.firebase||!firebase.apps.length){gMsg="아직 연결 중이에요. 잠시 뒤에 다시 눌러 주세요";return render()}
+ const au=firebase.auth(),pv=new firebase.auth.GoogleAuthProvider();pv.setCustomParameters({prompt:"select_account"});gMsg="구글 창을 여는 중…";render();
+ try{const cu=au.currentUser;if(cu&&cu.isAnonymous){try{await cu.linkWithPopup(pv)}catch(e){if(e.code==="auth/credential-already-in-use"&&e.credential)await au.signInWithCredential(e.credential);else throw e}}else await au.signInWithPopup(pv);
+  await cloudAttach(au.currentUser.uid);gMsg="";G.gOK=1;save();snd("win");toast("구글 계정으로 이어졌어요!",3);if(sheetFn===startS)afterStart();else render()}
+ catch(e){const c=e&&e.code||"";gMsg=c==="auth/popup-blocked"?"팝업이 막혔어요. 한 번 더 눌러 주세요":(c==="auth/popup-closed-by-user"||c==="auth/cancelled-popup-request")?"":"구글 로그인이 안 됐어요 ("+(c||"오류")+")";render()}}
 // ---------- 코인 거래소 (게임 코인만, 현금, 선물과 연결 없음) ----------
 const MK={p:100,h:[],acc:0,drift:0,dT:0};MK.p=+G.mkp||100;for(let i=0;i<300;i++)MK.h.push(MK.p);
 const mkFee=.001,mkRet=()=>G.ps?G.ps.side*(MK.p/G.ps.entry-1):0,mkPnl=()=>G.ps?G.ps.m*G.ps.lev*mkRet():0;
@@ -554,10 +574,11 @@ const mktS=()=>{const h=MK.h,lo=Math.min(...h,G.ps?G.ps.entry:Infinity),hi=Math.
  `<p class="note">내 기록: ${st.n}번 중 ${st.w}번 이김 · 합계 ${st.sum>=0?"+":""}${Math.round(st.sum).toLocaleString()}코인 · 최고 한 방 +${Math.round(st.best).toLocaleString()}</p><p class="note">가격은 게임 안에서 무작위로 움직여요. 계속 하면 수수료만큼 조금씩 잃는 게 보통이에요. 진짜 코인처럼요.</p></div>`};
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(W){if(!paused&&!document.hidden)playTick(dt);if(!document.hidden){mktTick(dt);cdTick(dt);storeTick()}update(dt);draw();uiT-=dt;if(uiT<=0){uiT=.15;ui();if(sheetFn===appS||sheetFn===mktS)render()}}requestAnimationFrame(loop)}
 ui();requestAnimationFrame(loop);
-setTimeout(()=>{if(sheetFn)return;if(!G.ben)open(benS);else if(G.att.last!==today())open(attS)},700);
+setTimeout(()=>{if(sheetFn)return;if(!G.st0&&(G.done||0)<1){open(startS);return}if(!G.ben)open(benS);else if(G.att.last!==today())open(attS)},700);
 $("box").onclick=()=>{snd("tap");openBox()};$("bHelp").onclick=()=>{snd("tap");G.hv=2;open(helpS)};if(G.ben&&(G.hv||0)<2)setTimeout(()=>{if((G.hv||0)<2)toast("새 기능! 위쪽 ? 를 눌러 확인해요",3.5)},2500);setInterval(ui2,1000);ui2();setInterval(bgRank,600000);
-(async()=>{try{if(!window.firebase||!FBCFG.apiKey)return;firebase.initializeApp(FBCFG);const cr=await firebase.auth().signInAnonymously();const id=cr&&cr.user&&cr.user.uid;if(!id)return;const d=firebase.firestore();DB=d;UID=id;setTimeout(bgRank,3000);docRef=d.doc("data/users/"+id+"/ttalbae2");const sn=await docRef.get();if(sn.metadata&&sn.metadata.fromCache)return;
- if(sn.exists){const r=JSON.parse(JSON.stringify(sn.data()||{}));if((r.done||0)>(G.done||0)||((r.done||0)===(G.done||0)&&(r.coin||0)>(G.coin||0))){G=load(r);P.x=G.x;P.y=G.y;if(blocked(P.x,P.y)){P.x=G.x=HQ.x;P.y=G.y=HQ.y}camX=P.x;camY=P.y}}cloudOk=true;save()}catch(e){}})();
+async function cloudAttach(id){const d=firebase.firestore();DB=d;UID=id;cloudOk=false;docRef=d.doc("data/users/"+id+"/ttalbae2");const sn=await docRef.get();if(sn.metadata&&sn.metadata.fromCache)return;
+ if(sn.exists){const r=JSON.parse(JSON.stringify(sn.data()||{}));if((r.done||0)>(G.done||0)||((r.done||0)===(G.done||0)&&(r.coin||0)>(G.coin||0))){G=load(r);P.x=G.x;P.y=G.y;if(blocked(P.x,P.y)){P.x=G.x=HQ.x;P.y=G.y=HQ.y}camX=P.x;camY=P.y}}cloudOk=true;save();pushRank(true);setTimeout(bgRank,1500);ui()}
+(async()=>{try{if(!window.firebase||!FBCFG.apiKey)return;firebase.initializeApp(FBCFG);const au=firebase.auth();let u=await new Promise(r=>{const un=au.onAuthStateChanged(x=>{un();r(x)})});if(!u){const cr=await au.signInAnonymously();u=cr&&cr.user}if(!u)return;await cloudAttach(u.uid)}catch(e){}})();
 }
 </script>
 </body>
