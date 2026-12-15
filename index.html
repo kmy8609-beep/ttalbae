@@ -60,7 +60,7 @@ button:disabled{opacity:.45;cursor:default}
 .vip{color:#ae3ec9}
 .att{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:8px 0}.att div{border-radius:10px;background:var(--soft);padding:6px 2px;text-align:center;font-size:11px;line-height:1.3}.att div.on{opacity:.45}.att div.now{outline:3px solid var(--or)}.att b{display:block;font-size:12px}#box{cursor:pointer}#box.ready{background:var(--or);color:#fff;animation:bx 1s infinite}@keyframes bx{50%{transform:scale(1.08)}}
 </style>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script><script>const FBCFG={apiKey:"AIzaSyAz5IIzSknQFatKEGrXx3M5VbBFZhFsJPA",authDomain:"ttalbae.firebaseapp.com",projectId:"ttalbae",storageBucket:"ttalbae.firebasestorage.app",messagingSenderId:"244343708157",appId:"1:244343708157:web:e6104aebdc472a570d2194"};</script></head>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script><script src="https://accounts.google.com/gsi/client" async></script><script>const GCID="244343708157-409pr4hfr77e1codnmh7s5tvgts9jfk8.apps.googleusercontent.com";const FBCFG={apiKey:"AIzaSyAz5IIzSknQFatKEGrXx3M5VbBFZhFsJPA",authDomain:"ttalbae.firebaseapp.com",projectId:"ttalbae",storageBucket:"ttalbae.firebasestorage.app",messagingSenderId:"244343708157",appId:"1:244343708157:web:e6104aebdc472a570d2194"};</script></head>
 <body>
 <div class="app">
   <header><h1>딸배의 전설</h1><div class="pill" id="coin" style="position:relative"><span id="coinT">0 코인</span><span class="cd" id="cd" hidden></span></div><div class="pill gem" id="gem">0 보석</div><div class="pill" id="box" role="button">상자</div><button class="pill" id="bHelp" aria-label="게임 방법" style="min-height:0;font-weight:bold;color:var(--or)">?</button></header>
@@ -353,7 +353,7 @@ function frS(){if(rankErr)return `<p>${rankErr}</p>`;if(!rankRows)return `<p>불
 let sheetFn=null;
 function open(fn){sheetFn=fn;paused=true;$("sheet").classList.add("on");render()}
 function closeSheet(){if(sheetFn===benS)G.ben=true;sheetFn=null;paused=false;$("sheet").classList.remove("on");save()}
-function render(){if(!sheetFn)return;const st=$("panel").scrollTop;$("panel").innerHTML=sheetFn()+`<button class="close" data-a="close">닫기</button>`;$("panel").scrollTop=st}
+function render(){if(!sheetFn)return;const st=$("panel").scrollTop;$("panel").innerHTML=sheetFn()+`<button class="close" data-a="close">닫기</button>`;$("panel").scrollTop=st;if(typeof gsiMount==="function")gsiMount(0)}
 const appS=()=>`<h2>배달 앱</h2>${G.tut<=1?`<p class="tut" style="position:static;margin:0 0 8px">주문 하나를 골라 <b>받기</b>를 눌러요. 가게는 미니지도에 동그라미로 보여요</p>`:""}<p class="note">들고 있는 주문 ${orders.length}/${cap()} · 할증: 밤 +30%, 새벽(2~6시) +60%, 비 +30%, 폭우 +60%${surgeTxt()?` · <b style="color:#e03131">지금 ${surgeTxt()}</b>`:""}${hot()?" · 지금 핫타임 1.5배":""}${boostOn()?" · 두 배 부스터 켜짐":""}</p>`+
  (avail.length?avail.map(o=>`<div class="row"><span><b class="${o.vip?"vip":""}">${esc(o.food)}${o.vip?" (VIP)":""}${o.sg?` <span style="color:#e03131">할증</span>`:""}</b><small>${o.kids?esc(o.r.name)+" → "+o.kids.map(k=>esc(k.h.name)).join(", ")+" · 배달비 +30%":esc(o.r.name)+" → "+esc(o.h.name)+" · "+o.d+"칸"}</small><small>지금 나에게서 가게까지 ${tileD(P.x,P.y,o.r.x,o.r.y)}칸</small><small>${Math.ceil(o.exp)}초 뒤 사라져요</small></span><button data-acc="${o.id}" ${orders.length+need(o)>cap()?"disabled":""}>${o.pay}코인 받기</button></div>`).join(""):`<p>지금은 주문이 없어요. 잠시만 기다려요.</p>`)+
  (orders.length?`<h3>내 배달</h3>`+orders.map(o=>`<div class="row"><span><b>${esc(o.food)}</b><small>${o.st==="pickup"?esc(o.r.name)+"에서 받기":esc(o.h.name)+"로 배달"} · ${Math.ceil(o.t)}초</small></span><button class="g" data-cancel="${o.id}">취소</button></div>`).join(""):"");
@@ -537,14 +537,24 @@ const gMail=()=>{try{return firebase.auth().currentUser.email||""}catch(e){retur
 const inApp=()=>/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|everytimeApp|DaumApps/i.test(navigator.userAgent);
 function openExt(){const u=location.href,ua=navigator.userAgent;if(/Android/i.test(ua)){location.href="intent://"+location.host+location.pathname+"#Intent;scheme=https;package=com.android.chrome;end";return}if(/KAKAOTALK/i.test(ua)){location.href="kakaotalk://web/openExternal?url="+encodeURIComponent(u);return}gMsg="오른쪽 위나 아래 메뉴에서 \"다른 브라우저로 열기\"를 눌러 주세요";render()}
 const gBox=()=>gLinked()?`<p class="note">구글 계정으로 이어져 있어요${gMail()?" ("+esc(gMail())+")":""}. 다른 폰, 컴퓨터에서도 같은 계정으로 "구글로 이어하기"를 누르면 같은 기록이에요.</p>`:
- (inApp()?`<p class="note">카톡, 인스타 안에서 열면 구글 로그인이 안 돼요. 크롬이나 사파리로 열어 주세요.</p><button data-a="ext" style="width:100%">크롬, 사파리로 열기</button>`:`<button data-a="gstart" style="width:100%">구글로 이어하기 (폰, 컴퓨터 같은 기록)</button>`)+(gMsg?`<p class="note">${esc(gMsg)}</p>`:"");
+ (inApp()?`<p class="note">카톡, 인스타 안에서 열면 구글 로그인이 안 돼요. 크롬이나 사파리로 열어 주세요.</p><button data-a="ext" style="width:100%">크롬, 사파리로 열기</button>`:`<p class="note" style="margin-bottom:4px">구글로 이어하기 (폰, 컴퓨터 같은 기록)</p><div id="gsiBtn" style="display:flex;justify-content:center;min-height:44px;margin:4px 0 8px"></div><button data-a="gstart" style="width:100%;background:var(--soft);font-size:14px">위 버튼이 안 보이면 여기</button>`)+(gMsg?`<p class="note">${esc(gMsg)}</p>`:"");
 const startS=()=>`<h2>딸배의 전설</h2><p>폰과 컴퓨터에서 같은 기록으로 하려면 구글로 시작해요. 안 해도 되고, 나중에 위쪽 ? 에서 해도 돼요.</p>`+gBox()+`<button data-a="plain" style="width:100%;background:var(--soft);margin-top:8px">${gLinked()?"시작하기":"그냥 시작"}</button>`;
 function afterStart(){G.st0=1;save();if(!G.ben){sheetFn=benS;render()}else closeSheet()}
+
+let gsiOn=0;
+function gsiMount(n){const el=$("gsiBtn");if(!el)return;if(!(window.google&&google.accounts&&google.accounts.id)){if(n<15)setTimeout(()=>gsiMount(n+1),700);return}
+ try{if(!gsiOn){google.accounts.id.initialize({client_id:GCID,callback:r=>useIdToken(r&&r.credential),auto_select:false,cancel_on_tap_outside:true});gsiOn=1}
+ el.innerHTML="";google.accounts.id.renderButton(el,{theme:"filled_blue",size:"large",text:"continue_with",shape:"pill",locale:"ko",width:Math.max(220,Math.min(320,el.clientWidth||280))})}catch(e){}}
+async function gDone(){const au=firebase.auth();await cloudAttach(au.currentUser.uid);gMsg="";G.gOK=1;save();snd("win");toast("구글 계정으로 이어졌어요!",3);if(sheetFn===startS)afterStart();else render()}
+async function useIdToken(tok){if(!tok)return;if(!window.firebase||!firebase.apps.length){gMsg="아직 연결 중이에요. 잠시 뒤에 다시 눌러 주세요";return render()}
+ const au=firebase.auth(),cred=firebase.auth.GoogleAuthProvider.credential(tok);gMsg="연결하는 중…";render();
+ try{const cu=au.currentUser;if(cu&&cu.isAnonymous){try{await cu.linkWithCredential(cred)}catch(e){if(e.code==="auth/credential-already-in-use")await au.signInWithCredential(e.credential||cred);else throw e}}else await au.signInWithCredential(cred);await gDone()}
+ catch(e){gMsg="구글 로그인이 안 됐어요 ("+((e&&e.code)||"오류")+")";render()}}
 async function googleGo(){if(inApp()){gMsg="카톡 안에서는 구글 로그인이 안 돼요. 크롬이나 사파리로 열어 주세요";return render()}
  if(!window.firebase||!firebase.apps.length){gMsg="아직 연결 중이에요. 잠시 뒤에 다시 눌러 주세요";return render()}
- const au=firebase.auth(),pv=new firebase.auth.GoogleAuthProvider();pv.setCustomParameters({prompt:"select_account"});gMsg="구글 창을 여는 중…";render();
+ const au=firebase.auth(),pv=new firebase.auth.GoogleAuthProvider();pv.setCustomParameters({prompt:"select_account"});gMsg="구글 창을 여는 중…";render();setTimeout(()=>{if(gMsg==="구글 창을 여는 중…"){gMsg="구글 창이 안 뜨면 위 파란 구글 버튼을 눌러 주세요";render()}},8000);
  try{const cu=au.currentUser;if(cu&&cu.isAnonymous){try{await cu.linkWithPopup(pv)}catch(e){if(e.code==="auth/credential-already-in-use"&&e.credential)await au.signInWithCredential(e.credential);else throw e}}else await au.signInWithPopup(pv);
-  await cloudAttach(au.currentUser.uid);gMsg="";G.gOK=1;save();snd("win");toast("구글 계정으로 이어졌어요!",3);if(sheetFn===startS)afterStart();else render()}
+  await gDone()}
  catch(e){const c=e&&e.code||"";gMsg=c==="auth/popup-blocked"?"팝업이 막혔어요. 한 번 더 눌러 주세요":(c==="auth/popup-closed-by-user"||c==="auth/cancelled-popup-request")?"":"구글 로그인이 안 됐어요 ("+(c||"오류")+")";render()}}
 // ---------- 코인 거래소 (게임 코인만, 현금, 선물과 연결 없음) ----------
 const MK={p:100,h:[],acc:0,drift:0,dT:0};MK.p=+G.mkp||100;for(let i=0;i<300;i++)MK.h.push(MK.p);
