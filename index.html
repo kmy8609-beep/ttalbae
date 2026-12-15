@@ -237,7 +237,7 @@ function update(dt){
  cars=cars.filter(c=>!c.dead);
  copCool-=dt;if(cop){cop.t-=dt;let mv=Math.max(140,maxV()*.93)*dt;while(mv>0&&cop.trail.length){const[ax,ay]=cop.trail[0],dx=ax-cop.x,dy=ay-cop.y,d=Math.hypot(dx,dy);if(d<=mv){cop.x=ax;cop.y=ay;mv-=d;cop.trail.shift();if(d>.5)cop.ang=Math.atan2(dy,dx)}else{cop.x+=dx/d*mv;cop.y+=dy/d*mv;cop.ang=Math.atan2(dy,dx);mv=0}}
   if(mv>0){const dx=P.x-cop.x,dy=P.y-cop.y,d=Math.hypot(dx,dy);if(d>1){const q=Math.min(mv,d);cop.x+=dx/d*q;cop.y+=dy/d*q}}
-  if(Math.hypot(P.x-cop.x,P.y-cop.y)<26){const f=Math.min(300,Math.max(20,Math.round(G.coin*.1)));spend(f,"fine","경찰 벌금");G.fines=(G.fines||0)+1;P.stun=1.5;P.v=0;P.vx=0;P.vy=0;cop=null;copCool=90;shake=.4;snd("hit");toast(`잡혔어요! 벌금 ${f}코인`,2.8);save()}
+  if(Math.hypot(P.x-cop.x,P.y-cop.y)<26){const f=Math.min(G.coin,Math.min(80,Math.max(15,Math.round(G.coin*.03))));spend(f,"fine","경찰 벌금");G.fines=(G.fines||0)+1;P.stun=1.5;P.v=0;P.vx=0;P.vy=0;cop=null;copCool=90;shake=.4;snd("hit");toast(`잡혔어요! 벌금 ${f}코인`,2.8);save()}
   else if(cop.t<=0){cop=null;snd("win");toast("경찰을 따돌렸어요! 휴~",2.5)}}while(cars.length<22+3*tier())spawnCar(true);
  if(Math.random()<dt/5)buildClosures(P.x,P.y);engTick();
  // 주문
@@ -379,7 +379,7 @@ const helpS=()=>`<h2>게임 방법</h2><h3>폰, 컴퓨터 이어하기</h3>`+gBo
 <p class="note">밤이나 새벽에 비까지 오면 할증이 겹쳐요. 할증 주문에는 빨간 "할증" 딱지가 붙어요.</p>
 <h3>특별한 일</h3>
 <div class="row"><span><b>묶음 주문</b><small>같은 가게에서 두 집으로. 배달비 +30%, 가게에서 한 번에 받아요. 배달통이 2칸 비어야 해요 (배달 3건부터)</small></span></div>
-<div class="row"><span><b>경찰 추격</b><small>빨간불에 지나가면 가끔 경찰이 따라와요 (밤에 더 자주). 20초 버티면 따돌려요</small><small>잡히면 가진 코인의 10% (최소 20, 최대 300) 벌금 + 잠깐 멈춤 (배달 5건부터)</small></span></div>
+<div class="row"><span><b>경찰 추격</b><small>빨간불에 지나가면 가끔 경찰이 따라와요 (밤에 더 자주). 20초 버티면 따돌려요</small><small>잡히면 가진 코인의 3% (최소 15, 최대 80) 벌금 + 잠깐 멈춤 (배달 5건부터)</small></span></div>
 <div class="row"><span><b>체력</b><small>오래 달리면 지쳐요. 많이 피곤하면 핸들이 흔들리고, 바닥나면 느려져요</small><small>새벽엔 1.3배, 밤 1.15배, 비 1.2배, 폭우 1.4배 더 빨리 지쳐요 (할증 시간일수록 힘들어요)</small><small>지도의 갈색 "쉼터"에 멈춰 있으면 회복 (체력 4칸에 1코인), 쉬는 동안 라이더 수입 두 배</small><small>친구한테 간식 선물 (하루 10개): 체력 칸 → "카톡으로 간식 보내기"에서 코드를 만들어 카톡으로 보내고, 받은 사람은 같은 곳에 코드를 넣어요. 로그인 없이 돼요. 받은 간식은 체력 칸을 눌러 어디서든 먹어요</small><small>주유소나 쉼터에 서면 "편의점" 버튼: 캔커피, 컵라면, 에너지 드링크로 바로 회복 (배달 3건부터)</small></span></div>
 <div class="row"><span><b>코인 거래소</b><small>아래 "코인" 버튼. 배달코인이 오를지(롱) 내릴지(숏) 게임 코인을 걸어요. 2, 5, 10배</small><small>반대로 가서 청산되면 건 코인을 다 잃어요. 가진 코인의 최대 절반까지만 걸 수 있어요. 진짜 돈, 선물과는 상관없어요</small></span></div> <h3>키우기</h3>
 <div class="row"><span><b>정비</b><small>본사 차고에서 엔진, 핸들, 연료통, 배달통, 보온 가방, 튼튼함 업그레이드</small></span></div>
