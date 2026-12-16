@@ -110,6 +110,25 @@ for(let i=0;i<40+15*(B-5)&&si<spots.length-4;i++)PL.push(Object.assign(spots[si+
 for(let i=0;i<2+(B>6?1:0)&&si<spots.length;i++)PL.push(Object.assign(spots[si++],{k:"cafe",name:"라이더 쉼터",c:"#8d5524"}));
 PL.forEach(p=>{p.x=(p.dtx+.5)*T;p.y=(p.dty+.5)*T});
 const spotAt={};PL.forEach(p=>spotAt[p.tx+","+p.ty]=p);
+// ---------- 지역 모습 (지역마다 땅, 건물, 공원, 랜드마크가 바뀜) ----------
+const THM={
+town:{bg:"#6aa84f",gr:"#ddd5c6",rd:"#4a4f57",ln:"rgba(255,212,59,.85)",pal:["#f4c7a1","#e8b4b8","#b8d0e8","#f2e2a0","#c9b8e8","#cfd8dc"],st:"house",pk:"round"},
+market:{bg:"#7d6a4a",gr:"#e6d3ad",rd:"#6e6152",ln:"rgba(255,255,255,.6)",pal:["#e63946","#f4a261","#2a9d8f","#e9c46a","#457b9d","#ff8fab"],st:"stall",pk:"round"},
+city:{bg:"#56735a",gr:"#cfd4da",rd:"#3f444b",ln:"rgba(255,255,255,.85)",pal:["#9aa5b1","#7d8ca3","#b0bec5","#8d99ae","#a3b1c6","#6c7a89"],st:"tower",pk:"round"},
+daegu:{bg:"#7a8f4f",gr:"#e4ccb2",rd:"#4d4848",ln:"rgba(255,212,59,.85)",pal:["#b5523b","#a44a3f","#c46a4a","#9c5b45","#d08159","#8f4a3a"],st:"brick",pk:"round",lm:"tower83",ln2:"83타워"},
+busan:{bg:"#3d8fd1",gr:"#ece1c4",rd:"#4a4f57",ln:"rgba(255,255,255,.85)",pal:["#ffffff","#d0ebff","#a5d8ff","#fff3bf","#e7f5ff","#ffd8a8"],st:"house",pk:"beach",lm:"light",ln2:"빨간 등대"},
+seoul:{bg:"#5f8f55",gr:"#d6d3cc",rd:"#43474e",ln:"rgba(255,212,59,.85)",pal:["#f1f3f5","#e9ecef","#fff4e6","#e7f5ff","#f8f0fc","#ebfbee"],st:"apt",pk:"river",lm:"namsan",ln2:"남산타워"},
+tokyo:{bg:"#8fbf7a",gr:"#e6e0d4",rd:"#4c5058",ln:"rgba(255,255,255,.85)",pal:["#f8f1e5","#efe3cf","#e8dccb","#f3e9dc","#ede0d4","#fdf6ec"],st:"japan",pk:"sakura",lm:"torii",ln2:"도리이"},
+bangkok:{bg:"#86b84e",gr:"#ead9a8",rd:"#55504a",ln:"rgba(255,212,59,.85)",pal:["#ffd6a5","#fdffb6","#caffbf","#9bf6ff","#ffc6ff","#ffadad"],st:"thai",pk:"palm",lm:"temple",ln2:"황금 사원"},
+ny:{bg:"#5d6670",gr:"#babfc5",rd:"#33363b",ln:"rgba(255,212,59,.9)",pal:["#495057","#5c677d","#6c757d","#3d4451","#7d8597","#52525b"],st:"sky",pk:"round",lm:"liberty",ln2:"자유의 여신상"},
+paris:{bg:"#7fae72",gr:"#e9e2d0",rd:"#6b6560",ln:"rgba(255,255,255,.55)",pal:["#efe6d2","#f3ead8","#e8dcc4","#f6efe0","#ebe1cc","#f1e7d3"],st:"paris",pk:"parasol",lm:"eiffel",ln2:"에펠탑",cob:1}};
+const RTH=["town","town","market","city","city","daegu","busan","seoul",null,"tokyo","bangkok","ny","paris",null][RGI],
+ MIXL=RGI===8?["town","market","city","daegu","busan","seoul"]:["town","market","city","daegu","busan","seoul","tokyo","bangkok","ny","paris"],
+ RTHR=rng(MSEED^0x5bd1e995),BTH={};
+for(let by=0;by<B;by++)for(let bx=0;bx<B;bx++)BTH[bx+","+by]=THM[RTH||(bx===C&&by===C?"town":MIXL[Math.floor(RTHR()*MIXL.length)])];
+const thAt=(tx,ty)=>BTH[Math.min(B-1,Math.floor(tx/7))+","+Math.min(B-1,Math.floor(ty/7))]||THM.town,REGBG=RTH?THM[RTH].bg:null,SEA=RTH==="busan",TUK=RTH==="bangkok",NYT=RTH==="ny";
+const LMS=(()=>{const L=[],seen={};for(const key of PARK){const t=BTH[key];if(!t||!t.lm||seen[t.lm])continue;seen[t.lm]=1;const[bx,by]=key.split(",").map(Number);L.push({bx,by,k:t.lm,n:t.ln2})}return L})();
+
 const ringOf=p=>{const q=(p.b||C+","+C).split(",").map(Number);return Math.max(Math.abs(q[0]-C),Math.abs(q[1]-C))};const RS=PL.filter(p=>p.k==="rest"),HM=PL.filter(p=>p.k==="home"),GAS=PL.filter(p=>p.k==="gas"),CAFE=PL.filter(p=>p.k==="cafe");
 let CLOSED=new Set();
 const blocked=(px,py)=>{const tx=Math.floor(px/T),ty=Math.floor(py/T);return!isRoad(tx,ty)||CLOSED.has(tx+","+ty)};
@@ -168,7 +187,7 @@ buildClosures(G.x,G.y);
 const P={x:G.x,y:G.y,vx:0,vy:0,ang:-Math.PI/2,v:0,stun:0,inv:0,wait:0,tile:""};
 let lastPh=null,cop=null,hist=[],histT=0,copCool=0,tiredTold=false,TOPH=40,orders=[],avail=[],nextGen=2,oid=1,cars=[],paused=false,clockSec=0,riderAcc=0,shake=0,navHQ=false,lowFuelTold=false;
 const CARC=["#ffffff","#dee2e6","#343a40","#4dabf7","#ff8787","#ffd43b","#69db7c","#9775fa"];
-function spawnCar(edge){for(let k=0;k<30;k++){const h=Math.random()<.5,line=Math.floor(Math.random()*(B+1)),dir=Math.random()<.5?1:-1,pos=edge?(dir>0?-30:N*T+30):Math.random()*N*T;const c={axis:h?"h":"v",dir,k:line,v:80+Math.random()*50,c:pick(CARC),taxi:Math.random()<.2};
+function spawnCar(edge){for(let k=0;k<30;k++){const h=Math.random()<.5,line=Math.floor(Math.random()*(B+1)),dir=Math.random()<.5?1:-1,pos=edge?(dir>0?-30:N*T+30):Math.random()*N*T;const c={axis:h?"h":"v",dir,k:line,v:80+Math.random()*50,c:pick(CARC),taxi:Math.random()<(NYT?.55:.2),tuk:TUK&&Math.random()<.45};
  if(h){c.x=pos;c.y=(line*7+(dir>0?1:0)+.5)*T}else{c.y=pos;c.x=(line*7+(dir>0?0:1)+.5)*T}if(Math.hypot(c.x-P.x,c.y-P.y)<T*4)continue;cars.push(c);return}}
 for(let i=0;i<22+5*(B-5);i++)spawnCar(false);
 const LOFF=(ix,iy)=>(ix*5+iy*3)%10,light=(ix,iy)=>Math.floor((clockSec+LOFF(ix,iy))/10)%2;// 0: 가로 초록, 1: 세로 초록
@@ -298,11 +317,12 @@ function bikeS(x,y,ang,col){const kind=G.bike||0;cx.save();cx.translate(x,y);cx.
   box(-16,4,32,27,"#fff");rider();rr(-6,-19,12,4,2,"#a5d8ff")}
  cx.restore()}
 function carS(c){const h=c.axis==="h";cx.save();cx.translate(c.x,c.y);cx.rotate(h?(c.dir>0?Math.PI/2:-Math.PI/2):(c.dir>0?Math.PI:0));
- const w=22,l=38;rr(-w/2+2,-l/2+3,w,l,6,"rgba(0,0,0,.25)");rr(-w/2,-l/2,w,l,6,c.c);rr(-w/2+3,-l/2+6,w-6,8,3,"#bfe3ff");rr(-w/2+3,l/2-9,w-6,5,2,"#94c3e6");if(c.taxi)rr(-5,-2,10,5,2,"#fff3bf");
+ if(c.tuk){rr(-8,-14,20,32,5,"rgba(0,0,0,.25)");rr(-10,-16,20,32,6,c.c);rr(-11,-5,22,19,4,"#2b2b2b");rr(-7,-15,14,6,3,"#bfe3ff");el(0,-18,3,3,"#1f1f1f");if(night())el(0,-18,4,3,"#fff9c4");cx.restore();return}
+ const w=22,l=38;rr(-w/2+2,-l/2+3,w,l,6,"rgba(0,0,0,.25)");rr(-w/2,-l/2,w,l,6,c.taxi&&NYT?"#fcc419":c.c);rr(-w/2+3,-l/2+6,w-6,8,3,"#bfe3ff");rr(-w/2+3,l/2-9,w-6,5,2,"#94c3e6");if(c.taxi)rr(-5,-2,10,5,2,"#fff3bf");
  if(night()){el(-6,-l/2,4,3,"#fff9c4");el(6,-l/2,4,3,"#fff9c4")}cx.restore()}
 function building(tx,ty){const x=tx*T,y=ty*T,s=spotAt[tx+","+ty];
- if(isPark(tx,ty)){cx.fillStyle="#7cc25a";cx.fillRect(x,y,T,T);if(hash(tx,ty)>.45){el(x+T/2,y+T/2+8,4,6,"#8a5a2b");el(x+T/2,y+T/2,15,15,"#4caf50");el(x+T/2-4,y+T/2-4,7,7,"#66bb6a")}else if(hash(ty,tx)>.7)el(x+T/2,y+T/2,10,6,"#4dabf7");return}
- cx.fillStyle="#ddd5c6";cx.fillRect(x,y,T,T);
+ if(isPark(tx,ty)){parkT(tx,ty,thAt(tx,ty));return}
+ const th=thAt(tx,ty);cx.fillStyle=th.gr;cx.fillRect(x,y,T,T);
  if(s){const c=s.c;
   if(s.k==="rest"){rr(x+4,y+4,T-8,T-8,6,"#fff8f0");const a=s.side;cx.fillStyle=c;const strip=(i)=>{if(a==="s")cx.fillRect(x+4+i*12,y+T-18,6,14);else if(a==="n")cx.fillRect(x+4+i*12,y+4,6,14);else if(a==="w")cx.fillRect(x+4,y+4+i*12,14,6);else cx.fillRect(x+T-18,y+4+i*12,14,6)};for(let i=0;i<4;i++)strip(i);
    cx.fillStyle="#2a1a10";cx.font="10px Jua";cx.textAlign="center";cx.textBaseline="middle";cx.fillText(s.name.length>4?s.name.slice(0,4):s.name,x+T/2,y+T/2)}
@@ -311,10 +331,47 @@ function building(tx,ty){const x=tx*T,y=ty*T,s=spotAt[tx+","+ty];
    else if(s.k==="cafe"){rr(x+4,y+4,T-8,T-8,6,"#f6e7d8");rr(x+8,y+8,T-16,14,4,"#8d5524");cx.fillStyle="#fff";cx.font="10px Jua";cx.textAlign="center";cx.textBaseline="middle";cx.fillText("쉼터",x+T/2,y+15);rr(x+20,y+28,14,14,3,"#fff");rr(x+22,y+31,10,9,2,"#8d5524");cx.strokeStyle="#fff";cx.lineWidth=2;cx.beginPath();cx.arc(x+36,y+35,3.5,-1.4,1.4);cx.stroke()}
   else{rr(x+2,y+2,T-4,T-4,8,"#ff6b1a");rr(x+6,y+6,T-12,T-12,6,"#ff8a3d");cx.fillStyle="#fff";cx.font="11px 'Black Han Sans',sans-serif";cx.textAlign="center";cx.textBaseline="middle";cx.fillText("딸배",x+T/2,y+T/2-6);cx.fillText("본사",x+T/2,y+T/2+8)}
   return}
- const hv=hash(tx,ty),col=["#f4c7a1","#e8b4b8","#b8d0e8","#f2e2a0","#c9b8e8","#cfd8dc"][Math.floor(hv*6)];
- rr(x+4,y+4,T-8,T-8,5,col);cx.fillStyle="rgba(0,0,0,.08)";cx.fillRect(x+4,y+T/2,T-8,2);if(night()&&hv>.5)rr(x+T/2-5,y+T/2-5,10,10,2,"#ffd875")}
-function roadT(tx,ty){const x=tx*T,y=ty*T;cx.fillStyle="#4a4f57";cx.fillRect(x,y,T,T);if(CLOSED.has(tx+","+ty)){for(let k=0;k<4;k++){cx.fillStyle=k%2?"#fff":"#ff6b1a";cx.fillRect(x+k*T/4,y+T*.4,T/4,T*.2)}for(const[a,b]of[[.2,.2],[.8,.2],[.2,.8],[.8,.8]]){cx.beginPath();cx.moveTo(x+a*T,y+b*T-9);cx.lineTo(x+a*T-6,y+b*T+6);cx.lineTo(x+a*T+6,y+b*T+6);cx.closePath();cx.fillStyle="#ff6b1a";cx.fill()}return}if(inX(tx,ty))return;
- cx.fillStyle="rgba(255,212,59,.85)";
+ bldT(x,y,tx,ty,th)}
+function parkT(tx,ty,th){const x=tx*T,y=ty*T,h=hash(tx,ty),h2=hash(ty,tx),ly=ty%7-2;
+ if(th.pk==="beach"){if(ly>=3){cx.fillStyle="#4dabf7";cx.fillRect(x,y,T,T);cx.strokeStyle="rgba(255,255,255,.6)";cx.lineWidth=2;cx.beginPath();for(const[dy,ph]of[[18,0],[40,28]]){const o=x+((clockSec*20+tx*13+ph)%T);cx.moveTo(o-12,y+dy);cx.quadraticCurveTo(o-6,y+dy-6,o,y+dy)}cx.stroke();return}
+  cx.fillStyle=ly===2?"#f7e7b8":"#f3dfa6";cx.fillRect(x,y,T,T);if(h>.55){el(x+T/2+3,y+T/2+3,14,14,"rgba(0,0,0,.12)");el(x+T/2,y+T/2,14,14,["#ff6b6b","#4dabf7","#ffd43b","#69db7c"][Math.floor(h2*4)]);cx.fillStyle="#fff";cx.fillRect(x+T/2-14,y+T/2-2,28,4);el(x+T/2,y+T/2,2,2,"#555")}else if(h>.35)rr(x+18,y+22,18,10,3,"#fff");return}
+ if(th.pk==="river"&&ly>=1&&ly<=3){cx.fillStyle="#5aa9e6";cx.fillRect(x,y,T,T);if(h>.4){cx.fillStyle="rgba(255,255,255,.4)";cx.fillRect(x+((clockSec*15+tx*20)%(T-14)),y+6+(T-12)*h2,14,2)}return}
+ if(th.pk==="river"&&(ly===0||ly===4)){cx.fillStyle="#8fca6b";cx.fillRect(x,y,T,T);cx.fillStyle="#d9d2c3";cx.fillRect(x,ly===0?y+T-10:y+4,T,6);if(h>.6){el(x+T/2,y+(ly===0?20:38),9,9,"#4caf50")}return}
+ cx.fillStyle=th.pk==="sakura"?"#a3d68a":th.pk==="palm"?"#8cc65a":"#7cc25a";cx.fillRect(x,y,T,T);
+ if(th.pk==="sakura"){if(h>.4){el(x+T/2,y+T/2+8,4,6,"#8a5a2b");el(x+T/2,y+T/2,16,15,"#ffafcc");el(x+T/2-4,y+T/2-4,8,7,"#ffd6e5")}cx.fillStyle="#ffc8dd";for(let i=0;i<3;i++)cx.fillRect(x+hash(tx+i,ty)*(T-3),y+hash(tx,ty+i)*(T-3),3,3);return}
+ if(th.pk==="palm"){if(h>.45){const px=x+T/2,py=y+T/2;el(px+4,py+5,14,7,"rgba(0,0,0,.15)");cx.strokeStyle="#2b9348";cx.lineWidth=6;cx.lineCap="round";cx.beginPath();for(let i=0;i<6;i++){const a=i*Math.PI/3+h*3;cx.moveTo(px,py);cx.lineTo(px+Math.cos(a)*19,py+Math.sin(a)*19)}cx.stroke();cx.lineCap="butt";el(px,py,5,5,"#8a5a2b")}return}
+ if(th.pk==="parasol"&&h>.6){const px=x+T/2,py=y+T/2;el(px,py,13,13,"#e03131");cx.fillStyle="#fff";for(let i=0;i<4;i++){cx.beginPath();cx.moveTo(px,py);cx.arc(px,py,13,i*Math.PI/2,i*Math.PI/2+Math.PI/4);cx.closePath();cx.fill()}rr(x+6,py-4,8,8,2,"#fff");rr(x+T-14,py-4,8,8,2,"#fff");return}
+ if(h>.45){el(x+T/2,y+T/2+8,4,6,"#8a5a2b");el(x+T/2,y+T/2,15,15,"#4caf50");el(x+T/2-4,y+T/2-4,7,7,"#66bb6a")}else if(h2>.7)el(x+T/2,y+T/2,10,6,"#4dabf7")}
+function bldT(x,y,tx,ty,th){const hv=hash(tx,ty),col=th.pal[Math.floor(hv*6)],nt=night(),lit=i=>nt&&hash(tx+i,ty-i)>.45;
+ switch(th.st){
+ case"stall":{rr(x+4,y+8,T-8,T-12,4,"#f4e6cc");for(let i=0;i<6;i++){cx.fillStyle=i%2?"#fff":col;cx.fillRect(x+4+i*8,y+4,8,15)}cx.fillStyle="rgba(0,0,0,.15)";cx.fillRect(x+4,y+19,T-8,3);const f=["#e63946","#ffb703","#80b918","#f77f00"];for(let i=0;i<4;i++)el(x+11+i*11,y+38,4,4,f[(i+Math.floor(hv*4))%4]);if(nt){cx.globalAlpha=.4;el(x+T/2,y+28,14,10,"#ffd875");cx.globalAlpha=1;el(x+T/2,y+28,4,5,"#ff6b6b")}break}
+ case"tower":{rr(x+9,y+9,T-10,T-10,3,"rgba(0,0,0,.18)");rr(x+4,y+4,T-12,T-12,3,col);for(let r=0;r<3;r++)for(let k=0;k<3;k++)rr(x+9+k*12,y+9+r*12,7,7,1,lit(r*3+k)?"#ffd875":"#dfe9f3");break}
+ case"brick":{rr(x+4,y+4,T-8,T-8,3,col);cx.fillStyle="rgba(255,255,255,.2)";for(let r=0;r<6;r++){cx.fillRect(x+4,y+10+r*7,T-8,1.5);for(let k=0;k<3;k++)cx.fillRect(x+10+k*14+(r%2)*7,y+3+r*7,1.5,7)}if(hv>.6)el(x+T-16,y+16,6,6,"#e9ecef");if(lit(1))rr(x+T/2-5,y+T/2-5,10,10,2,"#ffd875");break}
+ case"apt":{rr(x+10,y+6,T-14,T-8,3,"rgba(0,0,0,.15)");rr(x+7,y+3,T-14,T-8,3,col);rr(x+7,y+3,T-14,7,3,["#2b8a3e","#1971c2","#e8590c","#c2255c"][Math.floor(hv*4)]);for(let r=0;r<5;r++)for(let k=0;k<4;k++){cx.fillStyle=lit(r*4+k)?"#ffd875":"rgba(60,80,110,.35)";cx.fillRect(x+11+k*9,y+14+r*7,6,4)}break}
+ case"japan":{rr(x+5,y+5,T-10,T-10,4,col);rr(x+3,y+3,T-6,T-12,4,hv>.7?"#7a3b2e":"#4a5568");cx.fillStyle="rgba(255,255,255,.18)";for(let r=0;r<5;r++)cx.fillRect(x+5,y+8+r*8,T-10,1.5);cx.fillStyle="rgba(0,0,0,.3)";cx.fillRect(x+3,y+T/2-7,T-6,3);if(lit(2))el(x+T/2,y+T-10,4,4,"#ffd875");break}
+ case"thai":if(hv>.55){rr(x+3,y+3,T-6,T-6,4,"#e8590c");rr(x+9,y+9,T-18,T-18,3,"#f59f00");rr(x+15,y+15,T-30,T-30,2,"#c92a2a");el(x+T/2,y+T/2,4,4,"#ffd43b");if(nt){cx.globalAlpha=.45;el(x+9,y+9,7,7,"#ffd875");cx.globalAlpha=1;el(x+9,y+9,3,3,"#e03131")}}else{rr(x+4,y+4,T-8,T-8,4,col);rr(x+4,y+4,T-8,10,3,"rgba(0,0,0,.15)");for(let k=0;k<3;k++)rr(x+9+k*13,y+24,8,10,2,lit(k)?"#ffd875":"#fff")}break;
+ case"sky":{rr(x+12,y+12,T-8,T-8,2,"rgba(0,0,0,.3)");rr(x+3,y+3,T-10,T-10,2,col);const nc=["#ff6bcb","#4dd4ff","#ffd43b"];for(let r=0;r<5;r++)for(let k=0;k<5;k++){cx.fillStyle=nt&&hash(tx*5+k,ty*5+r)>.5?nc[(r+k)%3]:"rgba(200,220,240,.4)";cx.fillRect(x+7+k*8,y+7+r*8,4,4)}break}
+ case"paris":{rr(x+4,y+4,T-8,T-8,3,"#6c7a89");rr(x+9,y+9,T-18,T-18,2,"#8796a5");rr(x+13,y+13,T-26,T-26,2,col);rr(x+8,y+6,5,8,1,"#c9a27e");rr(x+T-13,y+6,5,8,1,"#c9a27e");if(lit(3))rr(x+T/2-4,y+T/2-4,8,8,2,"#ffd875");break}
+ default:rr(x+4,y+4,T-8,T-8,5,col);cx.fillStyle="rgba(0,0,0,.08)";cx.fillRect(x+4,y+T/2,T-8,2);if(nt&&hv>.5)rr(x+T/2-5,y+T/2-5,10,10,2,"#ffd875")}}
+function tri(a,b,c,d,e,f,col){cx.beginPath();cx.moveTo(a,b);cx.lineTo(c,d);cx.lineTo(e,f);cx.closePath();cx.fillStyle=col;cx.fill()}
+function landmark(L){const S=5*T,mx=(L.bx*7+2)*T+S/2,my=(L.by*7+2)*T+S/2,k=L.k,nt=night();cx.save();cx.translate(mx,my);
+ if(k==="namsan"||k==="tower83"){el(0,10,118,108,"rgba(40,90,40,.35)");el(0,0,104,94,"#5c9e4a");el(-34,-30,30,24,"#6cb85a");el(40,26,26,22,"#4f8f40")}
+ else if(k==="liberty"){el(0,0,128,120,"#4dabf7");el(0,14,62,48,"#d9c9a8");rr(-28,-2,56,40,6,"#c9b79c")}
+ else if(k==="torii"){rr(-14,-20,28,158,4,"#cfc7b8")}
+ else if(k==="light"){el(6,64,46,24,"#5c636a");el(-14,58,28,18,"#868e96")}
+ else if(k==="temple"){rr(-100,-30,200,150,10,"#e9dcb4")}
+ else if(k==="eiffel"){rr(-90,60,180,40,10,"#cdbf9e")}
+ cx.rotate(-camRot);
+ if(k==="namsan"||k==="tower83"){const pod=k==="namsan"?"#f1f3f5":"#ffd43b",band=k==="namsan"?"#4dabf7":"#e8590c";el(0,40,22,6,"rgba(0,0,0,.25)");rr(-16,32,32,9,3,"#868e96");rr(-6,-40,12,76,3,"#dee2e6");if(nt){cx.globalAlpha=.4;el(0,-52,34,22,band);cx.globalAlpha=1}rr(-22,-64,44,24,9,pod);rr(-22,-55,44,6,2,band);rr(-2,-108,4,46,2,"#adb5bd");el(0,-110,3.5,3.5,"#e03131")}
+ else if(k==="torii"){el(0,56,84,10,"rgba(0,0,0,.2)");rr(-54,-48,12,104,3,"#e03131");rr(42,-48,12,104,3,"#e03131");rr(-62,-30,124,10,3,"#c92a2a");rr(-80,-64,160,15,7,"#c92a2a");rr(-88,-74,176,11,6,"#2b2b2b");rr(-8,-50,16,20,2,"#2b2b2b")}
+ else if(k==="temple"){el(0,92,96,10,"rgba(0,0,0,.2)");rr(-84,58,168,30,4,"#f8f9fa");rr(-62,8,124,54,4,"#fff");rr(-12,26,24,34,10,"#c92a2a");tri(-82,10,82,10,0,-46,"#f59f00");tri(-60,-24,60,-24,0,-80,"#e8590c");tri(-36,-56,36,-56,0,-100,"#f59f00");tri(-9,-90,9,-90,0,-150,"#ffd43b");el(0,-46,6,6,"#ffd43b");if(nt){cx.globalAlpha=.35;el(0,-40,90,70,"#ffd43b");cx.globalAlpha=1}}
+ else if(k==="liberty"){el(0,30,24,6,"rgba(0,0,0,.25)");rr(-16,-14,32,40,3,"#adb5bd");rr(-13,-72,26,60,9,"#5fbf9f");el(0,-82,10,10,"#5fbf9f");cx.strokeStyle="#5fbf9f";cx.lineWidth=3;cx.beginPath();for(let i=-2;i<=2;i++){cx.moveTo(i*4,-90);cx.lineTo(i*7,-100)}cx.stroke();rr(9,-118,7,44,3,"#5fbf9f");rr(-24,-58,11,15,2,"#4aa988");el(12,-124,7,10,"#ffb703");el(12,-126,3,5,"#fff3bf");if(nt){cx.globalAlpha=.4;el(12,-124,22,22,"#ffd43b");cx.globalAlpha=1}}
+ else if(k==="eiffel"){el(0,92,74,10,"rgba(0,0,0,.2)");cx.strokeStyle="#8d6e4f";cx.lineWidth=7;cx.lineJoin="round";cx.beginPath();cx.moveTo(-72,90);cx.quadraticCurveTo(-26,10,-8,-70);cx.lineTo(0,-140);cx.lineTo(8,-70);cx.quadraticCurveTo(26,10,72,90);cx.stroke();cx.beginPath();cx.arc(0,90,40,Math.PI,0);cx.stroke();cx.lineWidth=1.6;cx.beginPath();for(let i=0;i<7;i++){const yy=80-i*20,w=(1-i/7)*60+6;cx.moveTo(-w,yy);cx.lineTo(w*.6,yy-20);cx.moveTo(w,yy);cx.lineTo(-w*.6,yy-20)}cx.stroke();rr(-50,22,100,9,3,"#7a5c3f");rr(-26,-36,52,8,3,"#7a5c3f");rr(-12,-86,24,6,2,"#7a5c3f");el(0,-144,3.5,3.5,"#ffd43b");if(nt){cx.fillStyle="#ffe066";for(let i=0;i<14;i++)if(Math.sin(clockSec*7+i*1.7)>.3)cx.fillRect(hash(i,3)*90-45,hash(i,4)*200-130,3,3)}}
+ else if(k==="light"){el(0,62,20,5,"rgba(0,0,0,.25)");for(let i=0;i<5;i++)rr(-13+i*.8,-36+i*18,26-i*1.6+i*1.6,18,2,i%2?"#fff":"#e03131");rr(-16,-58,32,22,5,"#343a40");el(0,-47,9,7,nt?"#fff3bf":"#ffd43b");tri(-18,-58,18,-58,0,-76,"#e03131");if(nt){cx.globalAlpha=.3;tri(0,-47,140,-80,140,-14,"#fff3bf");cx.globalAlpha=1}}
+ cx.font="16px Jua";cx.textAlign="center";cx.textBaseline="middle";cx.lineWidth=4;cx.strokeStyle="rgba(0,0,0,.55)";const ty=k==="eiffel"?-160:k==="temple"?-166:k==="liberty"?-146:k==="namsan"||k==="tower83"?-126:k==="light"?-94:-92;cx.strokeText(L.n,0,ty);cx.fillStyle="#fff";cx.fillText(L.n,0,ty);
+ cx.restore()}
+function roadT(tx,ty){const x=tx*T,y=ty*T,th=thAt(tx,ty);cx.fillStyle=th.rd;cx.fillRect(x,y,T,T);if(th.cob){cx.fillStyle="rgba(255,255,255,.08)";for(let r=0;r<4;r++)for(let q=0;q<4;q++)if((r+q)%2)cx.fillRect(x+q*14+2,y+r*14+2,10,10)}if(CLOSED.has(tx+","+ty)){for(let k=0;k<4;k++){cx.fillStyle=k%2?"#fff":"#ff6b1a";cx.fillRect(x+k*T/4,y+T*.4,T/4,T*.2)}for(const[a,b]of[[.2,.2],[.8,.2],[.2,.8],[.8,.8]]){cx.beginPath();cx.moveTo(x+a*T,y+b*T-9);cx.lineTo(x+a*T-6,y+b*T+6);cx.lineTo(x+a*T+6,y+b*T+6);cx.closePath();cx.fillStyle="#ff6b1a";cx.fill()}return}if(inX(tx,ty))return;
+ cx.fillStyle=th.ln;
  if(tx%7===0&&ty%7>=2)for(let k=0;k<2;k++)cx.fillRect(x+T-2,y+6+k*28,4,16);
  if(ty%7===0&&tx%7>=2)for(let k=0;k<2;k++)cx.fillRect(x+6+k*28,y+T-2,16,4)}
 function crossing(ix,iy){const x=ix*7*T,y=iy*7*T,S=2*T;cx.fillStyle="rgba(255,255,255,.6)";
@@ -327,10 +384,12 @@ function targets(){const L=[];for(const o of orders){const tg=o.st==="pickup"?o.
  if(navHQ)L.push({x:HQ.x,y:HQ.y,c:"#ae3ec9",n:"본사"});if(cop)L.push({x:cop.x,y:cop.y,c:"#e03131",n:"경찰"});return L}
 function draw(){if(!W)return;camX+=(P.x+P.vx*.35-camX)*.12;camY+=(P.y+P.vy*.35-camY)*.12;
  {const goal=G.view==="follow"?-(P.ang+Math.PI/2):0;let d=((goal-camRot+Math.PI*3)%(Math.PI*2))-Math.PI;camRot+=d*.08}
- cx.fillStyle=rgCur()[3];cx.fillRect(0,0,W,H);cx.save();if(shake>0)cx.translate((Math.random()-.5)*8,(Math.random()-.5)*8);
+ cx.fillStyle=REGBG||rgCur()[3];cx.fillRect(0,0,W,H);cx.save();if(shake>0)cx.translate((Math.random()-.5)*8,(Math.random()-.5)*8);
  cx.translate(W/2,H*.52);cx.rotate(camRot);cx.scale(Z,Z);cx.translate(-camX,-camY);
  const rot=Math.abs(camRot)>.01,vw=(rot?Math.hypot(W,H)/2:W/2)/Z+T,vh=(rot?Math.hypot(W,H)/2:H*.55)/Z+T,x0=Math.max(0,Math.floor((camX-vw)/T)),x1=Math.min(N-1,Math.floor((camX+vw)/T)),y0=Math.max(0,Math.floor((camY-vh)/T)),y1=Math.min(N-1,Math.floor((camY+vh)/T));
+ if(SEA){cx.strokeStyle="rgba(255,255,255,.45)";cx.lineWidth=3;cx.beginPath();const g=90;for(let j=Math.floor((camY-vh)/g);j<=Math.ceil((camY+vh)/g);j++)for(let i=Math.floor((camX-vw)/g);i<=Math.ceil((camX+vw)/g);i++){const wx=i*g+hash(i,j)*40+Math.sin(clockSec+i)*8,wy=j*g+hash(j,i)*40;if(wx>-30&&wy>-30&&wx<N*T+30&&wy<N*T+30)continue;cx.moveTo(wx-14,wy);cx.quadraticCurveTo(wx-7,wy-7,wx,wy);cx.quadraticCurveTo(wx+7,wy+7,wx+14,wy)}cx.stroke()}
  for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++)isRoad(tx,ty)?roadT(tx,ty):building(tx,ty);
+ for(const L of LMS){const ox=(L.bx*7+2)*T,oy=(L.by*7+2)*T;if(ox-200>camX+vw||ox+5*T+200<camX-vw||oy-200>camY+vh||oy+5*T+200<camY-vh)continue;landmark(L)}
  for(let iy=Math.floor(y0/7);iy<=Math.floor(y1/7);iy++)for(let ix=Math.floor(x0/7);ix<=Math.floor(x1/7);ix++)crossing(ix,iy);
  if(openR()<2)for(let by=0;by<B;by++)for(let bx=0;bx<B;bx++){if(Math.max(Math.abs(bx-C),Math.abs(by-C))<2)continue;const ox=(bx*7+2)*T,oy=(by*7+2)*T,S5=5*T;if(ox>camX+vw||ox+S5<camX-vw||oy>camY+vh||oy+S5<camY-vh)continue;cx.fillStyle="rgba(25,20,40,.55)";cx.fillRect(ox,oy,S5,S5);cx.save();cx.translate(ox+S5/2,oy+S5/2);cx.rotate(-camRot);cx.fillStyle="#fff";cx.font="18px Jua";cx.textAlign="center";cx.textBaseline="middle";cx.fillText("잠긴 동네",0,-12);cx.font="13px Jua";cx.fillText(`배달 ${RANKS[1][0]}건이면 열려요`,0,12);cx.restore()}
  const tg=targets(),pulse=6*Math.sin(clockSec*5);
@@ -431,7 +490,7 @@ const garS=()=>{const atHQ=Math.hypot(P.x-HQ.x,P.y-HQ.y)<60;return `<h2>정비</
  `<h3>설정</h3><div class="row"><span><b>시점</b><small>${G.view==="follow"?"따라가기: 오토바이 앞쪽이 늘 위":"위에서 보기: 지도가 고정"}</small></span><button data-a="view">${G.view==="follow"?"위에서 보기로":"따라가기로"}</button></div><div class="row"><span><b>오토바이 소리</b><small>${G.snd?"켜짐":"꺼짐"}</small></span><button data-a="snd">${G.snd?"끄기":"켜기"}</button></div><h3>오늘의 목표</h3>`+missS()+`<h3>내 기록</h3><div class="row"><span><b>${rank()[1]}</b><small>배달 ${G.done}건${(()=>{const n=RANKS.find(x=>x[0]>G.done);return n?` · ${n[1]}까지 ${n[0]-G.done}건`:" · 최고 등급!"})()} · 신호위반 ${G.fines||0}번</small></span></div>`};
 function missS(){const D=dm(),mr=40+G.done*2,sd=G.stampD.day===today()?G.stampD.n:0;return D.list.map(k=>{const m=MISS.find(x=>x[0]===k),v=Math.min(m[2],D.prog[k]||0),got=D.got.includes(k);return `<div class="row"><span><b>${m[1]}</b><small>${v}/${m[2]} · 보상 ${mr}코인</small></span><button data-m="${k}" ${got||v<m[2]?"disabled":""}>${got?"받음":"받기"}</button></div>`}).join("")+`<div class="row"><span><b>목표 세 개 다 하면</b><small>보너스 ${100+G.done*5}코인 + 보석 5개 · 오늘 도장 ${sd}/2</small></span><button data-m="ALL" ${D.got.length<3||D.all?"disabled":""}>${D.all?"받음":"받기"}</button></div>`}
 const helpS=()=>`<h2>게임 방법</h2><h3>폰, 컴퓨터 이어하기</h3>`+gBox()+`<p class="note">지금 상황: ${phase()||"낮"}${surgeTxt()?` · <b style="color:#e03131">${surgeTxt()}</b>`:" · 할증 없음"}</p>
-<h3>이야기: 딸배 본사의 전국 제패</h3><div class="row"><span><b>지역 정복</b><small>우리 동네부터 옆 동네, 대구, 부산, 서울, 전국, 그리고 도쿄, 방콕, 뉴욕, 파리까지. 지역마다 1등 배달 회사가 있어요. 배달하고 라이더를 늘려서 점유율 60%를 만들면 그 지역은 우리 차지. 회사 버튼에서 보여요</small><small>차지할 때마다 보석, 코인, 배달비 영구 +5%. 순위의 "정복 지역"에서 친구들과 겨뤄요</small><small>지역이 바뀌면 지도가 커지고(대구, 서울은 더 넓게), 가게 메뉴도 그 지역 음식으로 바뀌어요(부산 돼지국밥, 도쿄 라멘, 방콕 팟타이, 뉴욕 피자, 파리 크루아상). 차와 공사 구간도 늘어나요</small></span></div><h3>기본</h3><div class="row"><span><b>동네 지도</b><small>들어올 때마다 가게, 집, 공원 자리가 새로 바뀌어요. 본사는 늘 한가운데</small></span></div><div class="row"><span><b>운전</b><small>화면을 누른 채 끌면 그쪽으로 달려요. 가던 반대 방향으로 끌면 브레이크</small></span></div>
+<h3>이야기: 딸배 본사의 전국 제패</h3><div class="row"><span><b>지역 정복</b><small>우리 동네부터 옆 동네, 대구, 부산, 서울, 전국, 그리고 도쿄, 방콕, 뉴욕, 파리까지. 지역마다 1등 배달 회사가 있어요. 배달하고 라이더를 늘려서 점유율 60%를 만들면 그 지역은 우리 차지. 회사 버튼에서 보여요</small><small>차지할 때마다 보석, 코인, 배달비 영구 +5%. 순위의 "정복 지역"에서 친구들과 겨뤄요</small><small>지역이 바뀌면 지도가 커지고(대구, 서울은 더 넓게), 가게 메뉴도 그 지역 음식으로 바뀌어요(부산 돼지국밥, 도쿄 라멘, 방콕 팟타이, 뉴욕 피자, 파리 크루아상). 차와 공사 구간도 늘어나요. 동네 모습도 달라져요(시장 천막, 대구 벽돌집, 부산 바다와 등대, 서울 한강과 남산타워, 도쿄 벚꽃과 도리이, 방콕 야자수와 툭툭, 뉴욕 노란 택시와 자유의 여신상, 파리 돌길과 에펠탑)</small></span></div><h3>기본</h3><div class="row"><span><b>동네 지도</b><small>들어올 때마다 가게, 집, 공원 자리가 새로 바뀌어요. 본사는 늘 한가운데</small></span></div><div class="row"><span><b>운전</b><small>화면을 누른 채 끌면 그쪽으로 달려요. 가던 반대 방향으로 끌면 브레이크</small></span></div>
 <div class="row"><span><b>배달</b><small>배달 앱에서 주문 받기 → 주황 동그라미 가게에서 잠깐 멈추기 → 파란 동그라미 손님 집에서 잠깐 멈추기</small><small>빨리, 따뜻하게 갖다줄수록 별점과 팁이 올라가요. 차에 부딪히면 음식이 식어요</small></span></div>
 <div class="row"><span><b>기름</b><small>떨어지면 아주 느려져요. 주유소에 멈춰 있으면 채워져요 (기름 5칸에 1코인)</small></span></div>
 <div class="row"><span><b>나가는 돈</b><small>배달비의 10%는 본사 수수료, 아침 6시마다 보험료 (10코인 + 배달 5건마다 1), 기름값, 벌금</small><small>늦으면 배달비 40% 깎이고, 15초 넘게 늦으면 60% 깎이고 지연 패널티(배달비 20%)까지. 주문 취소는 배달비 20%, 음식 들고 취소하면 음식값 변상 50%</small><small>돈이 나갈 때마다 코인 밑에 빨갛게 보여요. 회사 버튼에서 오늘 장부를 볼 수 있어요</small></span></div><div class="row"><span><b>신호</b><small>빨간불에 지나가면 벌금 5코인. 위쪽 "앞 신호"를 보고 달려요</small></span></div>
