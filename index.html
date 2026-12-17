@@ -200,10 +200,22 @@ const dawn=()=>G.min>=120&&G.min<360,peak=()=>(G.min>=690&&G.min<810)||(G.min>=1
 const timeMul=()=>(dawn()?1.6:night()?1.3:1)*(rushOn()?1.4:1),wxMul=()=>G.rain?(G.storm?1.6:1.3):1;
 const phase=()=>dawn()?"새벽":night()?"밤":rushOn()?(G.min<700?"출근길 정체":"퇴근길 정체"):peak()?(G.min<900?"점심 피크":"저녁 피크"):heatOn()?"폭염":"";
 const surgeTxt=()=>{const a=[];if(dawn())a.push("새벽 +60%");else if(night())a.push("밤 +30%");if(rushOn())a.push("정체 +40%");if(G.rain)a.push(G.storm?"폭우 +60%":"비 +30%");return a.join(" · ")};
-const riderMax=()=>3+3*G.co.branch,riderRate=()=>G.co.riders*.12*(1+.25*G.co.fleet)*(1+.5*G.co.branch)*(1+.1*G.co.adv);
+const advL=()=>G.co.advOff?0:G.co.adv,coBuf=()=>{const b=G.co.bf;return b&&b.u>Date.now()?b.m:1};
+const riderMax=()=>3+3*G.co.branch,riderRate=()=>coBuf()*G.co.riders*.12*(1+.25*G.co.fleet)*(1+.5*G.co.branch)*(1+.1*advL());
+const coCosts=()=>{const c=G.co,b=c.branch||0,r=c.riders||0,a=advL();return{rent:b?.08*b*(1+.3*b):0,mnt:r*(c.fleet||0)*.005,adv:a*.012*(1+.15*a),ins:c.ins?r*.03:0}},costRate=()=>{const k=coCosts();return k.rent+k.mnt+k.adv+k.ins};
+let costAcc={},quitT=0,evT=0;
+function coLed(){const L=led();if(!L.co)L.co={rev:0,wage:0,rent:0,mnt:0,adv:0,ins:0,ev:0};return L.co}
+function riderQuit(msg){if(G.co.riders>0){G.co.riders--;toast(msg,3)}}
+function coPay(k,why){const C=coLed();if(G.coin>=k){G.coin-=k;C[why]+=k;return true}C[why]+=G.coin;G.coin=0;if(Date.now()-quitT>30000){quitT=Date.now();riderQuit(`돈이 모자라서 라이더 한 명이 그만뒀어요 (남은 라이더 ${Math.max(0,G.co.riders-1)}명)`)}return false}
+function coTick(dt){if(!G.co.riders&&!G.co.branch&&!advL())return;const C=coLed(),rr=riderRate()*dt;C.rev+=rr/.6;C.wage+=rr/.6*.4;const k=coCosts();for(const w of["rent","mnt","adv","ins"]){costAcc[w]=(costAcc[w]||0)+k[w]*dt;if(costAcc[w]>=1){const n=Math.floor(costAcc[w]);costAcc[w]-=n;coPay(n,w)}}
+ if(paused||G.co.ev||G.co.riders<2)return;evT+=dt;if(evT>60&&Math.random()<dt/240){evT=0;coEvent()}}
+function coEvent(){const r=Math.random(),g=riderRate()*60/.6;if(r<.35){let c=Math.round(30+g*1.2);if(G.co.ins)c=Math.round(c*.3);coPay(c,"ev");snd("crash");toast(`라이더 사고! 오토바이 수리비 -${c}코인${G.co.ins?" (회사 보험으로 70% 아꼈어요)":" · 회사 보험에 들면 덜 나가요"}`,3.5)}
+ else if(r<.65){G.co.ev={k:"raise",c:Math.round(40+g*1.5)};toast("라이더들이 월급을 올려 달래요! 회사 화면에서 골라 주세요",3.5)}
+ else if(r<.85){G.co.bf={m:1.3,u:Date.now()+15*60000};toast("리뷰 대박! 15분 동안 라이더 매출 +30%",3)}
+ else{G.co.bf={m:.8,u:Date.now()+15*60000};toast("별점 테러… 15분 동안 라이더 매출 -20%",3)}save()}
 const riderCost=()=>Math.round(300*1.6**G.co.riders),branchCost=()=>Math.round(5000*3**G.co.branch);
 // 오프라인 라이더 수입
-{const away=Math.min(8*3600,(Date.now()-(G.co.last||Date.now()))/1000);if(G.co.riders&&away>60){const e=Math.round(away*riderRate());if(!G.rg.all)G.rg.my+=e/90;if(e>0){G.coin+=e;setTimeout(()=>toast(`자리를 비운 동안 라이더들이 ${e}코인 벌었어요`,3.5),600)}}G.co.last=Date.now()}
+{const away=Math.min(8*3600,(Date.now()-(G.co.last||Date.now()))/1000);if((G.co.riders||G.co.branch||advL())&&away>60){const e=Math.round(away*riderRate()),cst=Math.round(away*costRate()),net=e-cst;if(!G.rg.all)G.rg.my+=e/90;const C=coLed(),k=coCosts(),tot=costRate()||1;C.rev+=e/.6;C.wage+=e/.6*.4;const paid=Math.min(cst,G.coin+e);for(const w of["rent","mnt","adv","ins"])C[w]+=Math.round(paid*k[w]/tot);let msg;if(G.coin+net<0){G.coin=0;const q=Math.min(G.co.riders,1);G.co.riders-=q;msg=`자리를 비운 동안 회사가 적자였어요. 돈이 모자라 라이더 ${q}명이 그만뒀어요`}else{G.coin+=net;msg=net>=0?`자리를 비운 동안 회사가 ${net}코인 벌었어요 (매출 ${e} - 지출 ${cst})`:`자리를 비운 동안 회사가 ${-net}코인 적자였어요 (매출 ${e} - 지출 ${cst})`}if(e||cst)setTimeout(()=>toast(msg,3.5),600)}G.co.last=Date.now()}
 // ---------- 공사 구간 (등급이 오르면 생김) ----------
 let closedKey="";
 function buildClosures(px,py){const t=tier(),want=Math.round(([0,0,2,2,3,3][t]||0)*B/5),key=today()+"|"+t;if(key===closedKey)return false;closedKey=key;CLOSED=new Set();if(!want)return true;
@@ -247,7 +259,7 @@ function engTick(){if(!eng)return;const t=AC.currentTime,s=Math.min(1,Math.hypot
 // ---------- 주문 ----------
 const tileD=(ax,ay,bx,by)=>Math.abs(Math.floor(ax/T)-Math.floor(bx/T))+Math.abs(Math.floor(ay/T)-Math.floor(by/T));
 function mkX(o){if(RGI===5&&/빙수/.test(o.food)){o.ice=1;o.pay=Math.round(o.pay*1.4)}if(RIVR>=0&&(Math.floor(o.r.y/T)<RIVR*7+2)!==(Math.floor(o.h.y/T)<RIVR*7+2)){o.han=1;o.pay=Math.round(o.pay*1.3)}return o}
-function mkOrder(r,h,vip){const d=tileD(r.x,r.y,h.x,h.y),sg=timeMul()*wxMul(),far=ringOf(h)>=2;return mkX({id:oid++,r,h,food:vip?"VIP 한우 도시락":r.food,pay:Math.round((10+d*1.6)*sg*(vip?2.5:1)*(1+.1*G.co.adv)*(far?1.15:1)),d,vip,far,sg:sg>1,exp:60})}
+function mkOrder(r,h,vip){const d=tileD(r.x,r.y,h.x,h.y),sg=timeMul()*wxMul(),far=ringOf(h)>=2;return mkX({id:oid++,r,h,food:vip?"VIP 한우 도시락":r.food,pay:Math.round((10+d*1.6)*sg*(vip?2.5:1)*(1+.1*advL())*(far?1.15:1)),d,vip,far,sg:sg>1,exp:60})}
 const openR=()=>tier()>=1?99:1,oRS=()=>{const a=RS.filter(p=>ringOf(p)<=openR());return a.length>=3?a:RS},oHM=()=>{const a=HM.filter(p=>ringOf(p)<=openR());return a.length>=6?a:HM};
 function genOrder(){const HMo=oHM(),r=pick(oRS()),far=()=>{let h,t=0;do h=pick(HMo);while(tileD(r.x,r.y,h.x,h.y)<6&&++t<50);return h},vip=G.done>=8&&rating()>=4.6&&Math.random()<.15;
  if(!vip&&cap()>=2&&G.done>=3&&Math.random()<(RGI===3?.45:.25)){const nK=RGI===3&&cap()>=3?3:2,hs=[];let t=0;while(hs.length<nK&&++t<80){const h=far();if(!hs.includes(h))hs.push(h)}const ks=hs.map(h=>{const a=mkOrder(r,h);a.pay=Math.round(a.pay*(nK>2?1.4:1.3));return a});avail.push({id:oid++,r,kids:ks,food:(nK>2?"단체 주문 ":"묶음 ")+r.food+" "+ks.length+"집",pay:ks.reduce((q,a)=>q+a.pay,0),d:ks.reduce((q,a)=>q+a.d,0),exp:60,sg:ks[0].sg});return}
@@ -273,7 +285,7 @@ const COMBO_W=50;let combo=0,comboT=0;
 function update(dt){if(comboT>0){comboT-=dt;if(comboT<=0&&combo>=3)toast(`${combo}콤보 끝! 다음엔 더 빨리`,2);if(comboT<=0)combo=0}
  tT-=dt;if(tT<=0)$("toast").classList.remove("on");
  // 라이더 수입은 멈춰도 계속
- riderAcc+=riderRate()*dt;if(riderAcc>=1){const k=Math.floor(riderAcc);G.coin+=k;riderAcc-=k}G.co.last=Date.now();rgTick(dt);
+ riderAcc+=riderRate()*dt;if(riderAcc>=1){const k=Math.floor(riderAcc);G.coin+=k;riderAcc-=k}coTick(dt);G.co.last=Date.now();rgTick(dt);
  if(paused)return;
  clockSec+=dt;G.min=(G.min+dt*4)%1440;insTick();
  if(Math.random()<dt/90){const was=G.rain;G.rain=Math.random()<.3;G.storm=G.rain&&Math.random()<.35;if(G.rain&&!was)toast(G.storm?"폭우예요! 아주 미끄럽지만 배달비 +60%":"비가 와요! 미끄럽지만 배달비 +30%",2.8)}
@@ -570,10 +582,15 @@ const shopS=()=>{const tabs=`<div class="tabs"><button data-st="gem" class="${sh
  `<h3>이벤트</h3><div class="row"><span><b>매일 저녁 8시 핫타임</b><small>저녁 8시부터 9시까지 배달비 1.5배</small></span><span class="lock">${hot()?"지금 진행 중!":"매일 8시"}</span></div>`+
  `<h3>앱 출시 후</h3><div class="row"><span><b>광고 없애기</b><small>배달이 끝날 때 나오는 광고를 없애요</small></span><button disabled>준비 중</button></div><div class="row"><span><b>보석 충전</b><small>보석을 바로 충전해요</small></span><button disabled>준비 중</button></div>`};
 const coS=()=>{if(G.done<10)return `<h2>배달 회사</h2>`+rgS()+`<p>배달 10건을 하면 회사를 차릴 수 있어요. (지금 ${G.done}건)</p><p class="note">라이더를 고용하면 내가 쉬는 동안에도 돈을 벌어 와요.</p>`+ledS();
- const rate=riderRate()*60;return `<h2>한콜 배달 회사</h2>`+rgS()+ledS()+`<h3>회사</h3><div class="row"><span><small>라이더들이 버는 돈</small><span class="big">분당 ${rate.toFixed(1)}코인</span><small>앱을 꺼 둬도 최대 8시간까지 벌어요</small></span></div>`+
- `<div class="row"><span><b>라이더 고용 (${G.co.riders}/${riderMax()}명)</b><small>한 명이 분당 ${(7.2*(1+.25*G.co.fleet)*(1+.5*G.co.branch)*(1+.1*G.co.adv)).toFixed(1)}코인</small></span><button data-a="hire" ${G.co.riders>=riderMax()||G.coin<riderCost()?"disabled":""}>${G.co.riders>=riderMax()?"자리 없음":riderCost()+" 코인"}</button></div>`+
+ const rate=riderRate()*60,cr=costRate()*60,C=coLed(),fx=Math.round(C.rent+C.mnt+C.adv+C.ins+C.ev),cnet=Math.round(C.rev-C.wage)-fx,k=coCosts(),bf=coBuf(),E=G.co.ev;return `<h2>한콜 배달 회사</h2>`+rgS()+ledS()+
+ (E&&E.k==="raise"?`<div class="row" style="border:2px solid #ff8a3d"><span><b>라이더들이 월급을 올려 달래요</b><small>올려 주면 20분 동안 라이더 매출 +25%. 거절하면 한 명이 그만둘 수도 있어요</small></span><span style="display:flex;gap:6px"><button data-a="evyes" ${G.coin<E.c?"disabled":""}>올려 주기 ${E.c}</button><button data-a="evno" style="background:var(--soft)">거절</button></span></div>`:"")+
+ `<h3>오늘 회사 장부</h3><div class="row"><span><small>매출 (라이더 배달)</small><b>+${Math.round(C.rev).toLocaleString()}코인</b><small>나간 돈: 라이더 월급 ${Math.round(C.wage).toLocaleString()}, 지점 월세 ${Math.round(C.rent).toLocaleString()}, 정비비 ${Math.round(C.mnt).toLocaleString()}, 광고비 ${Math.round(C.adv).toLocaleString()}, 보험료 ${Math.round(C.ins).toLocaleString()}, 사고 수리 ${Math.round(C.ev).toLocaleString()}</small></span><span class="big" style="color:${cnet>=0?"#2f9e44":"#e03131"}">${cnet>=0?"+":""}${cnet.toLocaleString()}</span></div>`+
+ `<h3>회사</h3><div class="row"><span><small>분당 순이익 (매출 - 월급 - 고정 지출)</small><span class="big" style="color:${rate-cr>=0?"inherit":"#e03131"}">분당 ${(rate-cr).toFixed(1)}코인</span><small>라이더 몫 빼고 들어오는 돈 ${rate.toFixed(1)} - 고정 지출 ${cr.toFixed(1)}${bf!==1?` · ${bf>1?"리뷰 대박 +30%":"별점 테러 -20%"} 중`:""}</small><small>앱을 꺼 둬도 최대 8시간까지 계산해요. 돈이 모자라면 라이더가 그만둬요</small></span></div>`+
+ `<div class="row"><span><b>동네 광고 ${G.co.advOff?"꺼짐":"켜짐"}</b><small>광고비 분당 ${(G.co.adv*.012*(1+.15*G.co.adv)*60).toFixed(1)}코인. 끄면 광고 효과(배달비, 라이더 매출 +${10*G.co.adv}%)도 사라져요</small></span><button data-a="advtog" ${G.co.adv?"":"disabled"} style="background:var(--soft)">${G.co.advOff?"켜기":"끄기"}</button></div>`+
+ `<div class="row"><span><b>회사 보험 ${G.co.ins?"가입":"안 함"}</b><small>라이더 한 명당 분당 1.8코인. 라이더 사고 수리비가 70% 줄어요</small></span><button data-a="instog" style="background:var(--soft)">${G.co.ins?"해지":"가입"}</button></div>`+
+ `<div class="row"><span><b>라이더 고용 (${G.co.riders}/${riderMax()}명)</b><small>라이더 몫 빼고 한 명이 분당 ${(7.2*(1+.25*G.co.fleet)*(1+.5*G.co.branch)*(1+.1*advL())).toFixed(1)}코인</small></span><button data-a="hire" ${G.co.riders>=riderMax()||G.coin<riderCost()?"disabled":""}>${G.co.riders>=riderMax()?"자리 없음":riderCost()+" 코인"}</button></div>`+
  CO.map(u=>{const L=G.co[u[0]],c=cost(u,L);return `<div class="row"><span><b>${u[1]} ${L}단계</b><small>${u[2]}</small><i class="bar"><i style="width:${L/u[5]*100}%"></i></i></span><button data-co="${u[0]}" ${!c||G.coin<c?"disabled":""}>${c?c+" 코인":"최대"}</button></div>`}).join("")+
- `<div class="row"><span><b>본사 키우기 ${G.hq||0}단계</b><small>내 배달비가 단계마다 +5% (지금 +${5*(G.hq||0)}%)</small><i class="bar"><i style="width:${(G.hq||0)*10}%"></i></i></span><button data-a="hq" ${!hqCost()||G.coin<hqCost()?"disabled":""}>${hqCost()?hqCost().toLocaleString()+" 코인":"최대"}</button></div><div class="row"><span><b>새 지점 열기 (${G.co.branch}곳)</b><small>라이더 자리 +3, 라이더 수입 +50%</small></span><button data-a="branch" ${G.co.branch>=5||G.coin<branchCost()?"disabled":""}>${G.co.branch>=5?"최대":branchCost()+" 코인"}</button></div>`};
+ `<div class="row"><span><b>본사 키우기 ${G.hq||0}단계</b><small>내 배달비가 단계마다 +5% (지금 +${5*(G.hq||0)}%)</small><i class="bar"><i style="width:${(G.hq||0)*10}%"></i></i></span><button data-a="hq" ${!hqCost()||G.coin<hqCost()?"disabled":""}>${hqCost()?hqCost().toLocaleString()+" 코인":"최대"}</button></div><div class="row"><span><b>새 지점 열기 (${G.co.branch}곳)</b><small>라이더 자리 +3, 라이더 수입 +50%. 지점마다 매일 월세가 나가요 (지금 분당 ${(k.rent*60).toFixed(1)}코인)</small></span><button data-a="branch" ${G.co.branch>=5||G.coin<branchCost()?"disabled":""}>${G.co.branch>=5?"최대":branchCost()+" 코인"}</button></div>`};
 async function loadRank(){if(!DB){rankErr="순위표에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.";return render()}rankErr="";try{const q=await DB.collection("rank").get();rankRows=q.docs.map(d=>({id:d.id,...d.data()}));checkHelp(rankRows);checkPrize(rankRows);checkGift(rankRows)}catch(e){rankErr="순위표를 불러오지 못했어요.";}render()}
 const rankS=()=>{if(!G.nick)return `<h2>순위표</h2><p>친구들한테 보일 이름을 정해요. (10자까지)</p><div class="nick"><input id="nickIn" maxlength="10" placeholder="이름" aria-label="순위표 이름"><button data-a="nick">정하기</button></div><p class="note">이번 주 배달 건수, 이번 주 번 돈, 전체 배달로 겨뤄요. 월요일마다 새로 시작해요.</p>`;
  const w=wkId(),tabs=[["n","이번 주 배달"],["c","이번 주 번 돈"],["done","전체 배달"],["rg","정복 지역"],["fr","친구 돕기"]],tabH=`<div class="tabs">${tabs.map(t=>`<button data-rt="${t[0]}" class="${t[0]===rankTab?"on":""}">${t[1]}</button>`).join("")}</div>`;if(rankTab==="fr")return `<h2>친구 돕기</h2>`+tabH+frS();let rows=(rankRows||[]).map(r=>({...r,v:rankTab==="done"?(+r.done||0):rankTab==="rg"?(+r.rg||0):(r.wk===w?(+r[rankTab]||0):0)})).filter(r=>r.name);rows.sort((a,b)=>b.v-a.v);
@@ -640,6 +657,10 @@ $("sheet").addEventListener("click",e=>{if(e.target.id==="sheet")return closeShe
  if(d.up){const u=UP.find(x=>x[0]===d.up),c=cost(u,G.lv[d.up]);if(c&&G.coin>=c){G.coin-=c;G.lv[d.up]++;if(d.up==="tank")G.fuel=maxFuel();snd("win")}}
  if(d.col){const i=+d.col;if(!G.owned.includes(i)){if(G.coin<COLORS[i][1])return;G.coin-=COLORS[i][1];G.owned.push(i)}G.color=i;snd("tap")}
  if(d.m){const D=dm();if(d.m==="ALL"){if(D.got.length===3&&!D.all){D.all=true;G.coin+=100+G.done*5;G.gem=(G.gem||0)+5;snd("win")}}else if(!D.got.includes(d.m)){const m=MISS.find(x=>x[0]===d.m);if((D.prog[d.m]||0)>=m[2]){D.got.push(d.m);G.coin+=40+G.done*2;snd("coin")}}}
+ if(d.a==="advtog"&&G.co.adv){G.co.advOff=!G.co.advOff;toast(G.co.advOff?"광고를 껐어요. 광고비가 안 나가요":"광고를 다시 켰어요")}
+ if(d.a==="instog"){G.co.ins=!G.co.ins;toast(G.co.ins?"회사 보험에 들었어요":"회사 보험을 해지했어요")}
+ if(d.a==="evyes"&&G.co.ev&&G.coin>=G.co.ev.c){coPay(G.co.ev.c,"wage");G.co.ev=null;G.co.bf={m:1.25,u:Date.now()+20*60000};snd("win");toast("월급을 올려 줬어요! 20분 동안 라이더 매출 +25%",3)}
+ if(d.a==="evno"&&G.co.ev){G.co.ev=null;if(Math.random()<.5)riderQuit("섭섭한 라이더 한 명이 그만뒀어요");else toast("라이더들이 아쉬워하지만 계속 일해요",2.5)}
  if(d.a==="hire"){const c=riderCost();if(G.co.riders<riderMax()&&G.coin>=c){G.coin-=c;G.co.riders++;snd("win");toast(`라이더 ${G.co.riders}호가 들어왔어요!`)}}
  if(d.co){const u=CO.find(x=>x[0]===d.co),c=cost(u,G.co[d.co]);if(c&&G.coin>=c){G.coin-=c;G.co[d.co]++;snd("win")}}
  if(d.a==="branch"){const c=branchCost();if(G.co.branch<5&&G.coin>=c){G.coin-=c;G.co.branch++;snd("win");toast(`${G.co.branch}호 지점을 열었어요!`)}}
