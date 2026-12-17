@@ -146,12 +146,14 @@ const fresh=()=>({coin:30,lv:{eng:0,turn:0,tank:0,box:0,insul:0,arm:0},color:0,o
 const load=s=>{const f=fresh();return Object.assign(f,s,{wk:Object.assign(f.wk,s.wk||{}),lv:Object.assign(f.lv,s.lv||{}),co:Object.assign(f.co,s.co||{}),owned:Array.isArray(s.owned)&&s.owned.length?s.owned:[0],stars:Array.isArray(s.stars)?s.stars:[],bikes:Array.isArray(s.bikes)&&s.bikes.length?s.bikes:[0],stampD:Object.assign({day:"",n:0},s.stampD||{}),gx:Object.assign({day:"",n:0},s.gx||{}),att:Object.assign({last:"",streak:0},s.att||{}),hp:Object.assign({d:"",to:[],pd:"",pto:[]},s.hp||{}),hg:Array.isArray(s.hg)?s.hg:[],rg:Object.assign({i:0,my:0,riv:0,won:0,all:false,intro:false},s.rg||{}),tut:s.tut===undefined&&(s.done||0)>0?9:(s.tut||0)})};
 let G=fresh();try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)G=load(s)}catch(e){}
 if(blocked(G.x,G.y)||G.rg.newmap||Math.min(RGI,13)!==Math.min(13,G.rg.i|0)){G.x=HQ.x;G.y=HQ.y;G.rg.newmap=false}
-let docRef=null,cloudOk=false,saveT=0,DB=null,UID=null,rankAt=0,rankRows=null,rankTab="n",rankErr="";
+let cloudChk=false,docRef=null,cloudOk=false,saveT=0,DB=null,UID=null,rankAt=0,rankRows=null,rankTab="n",rankErr="";
 const wkId=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.toDateString()};
 const wkCur=()=>{if(G.wk.id!==wkId()){if(G.wk.id)G.pw={id:G.wk.id,n:G.wk.n,c:G.wk.c};G.wk={id:wkId(),n:0,c:0}}return G.wk};
 function pushRank(force){if(!DB||!UID||!G.nick)return;const n=Date.now();if(!force&&n-rankAt<60000)return;rankAt=n;const w=wkCur();
  DB.doc("rank/"+UID).set({name:G.nick,wk:w.id,n:w.n,c:w.c,done:G.done,rk:rank()[1],co:G.co.riders,at:n,pwk:G.pw?G.pw.id:"",pn:G.pw?+G.pw.n||0:0,rg:G.rg.won||0,bk:G.bike||0,hq:G.hq||0,hp:JSON.parse(JSON.stringify(hpToday())),gf:JSON.parse(JSON.stringify((G.gf||[]).slice(-20)))}).catch(()=>{})}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}if(docRef&&cloudOk)docRef.set(JSON.parse(JSON.stringify(G))).catch(()=>{})}
+let mySv=G.sv||0,staleGo=false;function lsSv(){try{const s=JSON.parse(localStorage.getItem(KEY)||"null");return s&&s.sv||0}catch(e){return 0}}
+function goStale(){if(staleGo)return;staleGo=true;try{toast("다른 창에서 더 최근에 했어요. 최신 기록으로 불러와요",2)}catch(e){}setTimeout(()=>location.reload(),900)}
+function save(){if(staleGo)return;if(lsSv()>mySv)return goStale();G.sv=mySv=Math.max(Date.now(),mySv+1);try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}if(docRef&&cloudOk&&!cloudChk)docRef.set(JSON.parse(JSON.stringify(G))).catch(()=>{})}
 const pick=a=>a[Math.floor(Math.random()*a.length)],today=()=>new Date().toDateString();
 function dm(){const d=today();if(!G.dm||G.dm.day!==d){let h=0;for(const c of d)h=(h*31+c.charCodeAt(0))>>>0;const p=[];while(p.length<3){const m=MISS[h%MISS.length][0];h=(h*1103515245+12345)>>>0;if(!p.includes(m))p.push(m)}G.dm={day:d,list:p,prog:{},got:[],all:false}}return G.dm}
 const bump=(k,n=1)=>{const D=dm();D.prog[k]=(D.prog[k]||0)+n};
@@ -272,7 +274,7 @@ function update(dt){if(comboT>0){comboT-=dt;if(comboT<=0&&combo>=3)toast(`${comb
   if(c.x<-60||c.y<-60||c.x>N*T+60||c.y>N*T+60)c.dead=1;
   if(CLOSED.size){const fx=h?c.x+c.dir*24:c.x,fy=h?c.y:c.y+c.dir*24;if(CLOSED.has(Math.floor(fx/T)+","+Math.floor(fy/T)))c.dead=1}
   if(!restIn&&P.inv<=0&&Math.abs(c.x-P.x)<(h?28:18)&&Math.abs(c.y-P.y)<(h?18:28)){if(Math.hypot(P.vx,P.vy)<45){c.cs=0;continue}P.inv=1.2;P.stun=.6*(1-.12*G.lv.arm);shake=.3;const a=Math.atan2(P.y-c.y,P.x-c.x);P.vx=Math.cos(a)*160;P.vy=Math.sin(a)*160;P.v=0;
-   let hurt=false;for(const o of orders)if(o.st==="carry"){o.temp=Math.max(0,o.temp-14*(1-.15*G.lv.arm));hurt=true}const mc=maybeCop(-1,-1,true);snd("hit");toast((hurt?"쿵! 음식이 흔들렸어요":"쿵! 사고")+mc,1.4)}}
+   let hurt=false;for(const o of orders)if(o.st==="carry"){o.temp=Math.max(0,o.temp-14*(1-.15*G.lv.arm));hurt=true}const mc=maybeCop(-1,-1,true);const am=1-.12*G.lv.arm,lf=Math.min(G.fuel,Math.round(3*am*10)/10),lt=Math.round(5*am);G.fuel=Math.max(0,G.fuel-lf);if(G.done>=3)G.tired=Math.min(100,(G.tired||0)+lt);snd("hit");toast((hurt?"쿵! 음식이 흔들렸어요":"쿵! 사고")+" · 기름 -"+Math.round(lf)+(G.done>=3?" 체력 -"+lt:"")+mc,1.6)}}
  cars=cars.filter(c=>!c.dead);
  copCool-=dt;if(cop){cop.t-=dt;let mv=Math.max(140,maxV()*.93)*dt;while(mv>0&&cop.trail.length){const[ax,ay]=cop.trail[0],dx=ax-cop.x,dy=ay-cop.y,d=Math.hypot(dx,dy);if(d<=mv){cop.x=ax;cop.y=ay;mv-=d;cop.trail.shift();if(d>.5)cop.ang=Math.atan2(dy,dx)}else{cop.x+=dx/d*mv;cop.y+=dy/d*mv;cop.ang=Math.atan2(dy,dx);mv=0}}
   if(mv>0){const dx=P.x-cop.x,dy=P.y-cop.y,d=Math.hypot(dx,dy);if(d>1){const q=Math.min(mv,d);cop.x+=dx/d*q;cop.y+=dy/d*q}}
@@ -491,7 +493,7 @@ const garS=()=>{const atHQ=Math.hypot(P.x-HQ.x,P.y-HQ.y)<60;return `<h2>정비</
 function missS(){const D=dm(),mr=40+G.done*2,sd=G.stampD.day===today()?G.stampD.n:0;return D.list.map(k=>{const m=MISS.find(x=>x[0]===k),v=Math.min(m[2],D.prog[k]||0),got=D.got.includes(k);return `<div class="row"><span><b>${m[1]}</b><small>${v}/${m[2]} · 보상 ${mr}코인</small></span><button data-m="${k}" ${got||v<m[2]?"disabled":""}>${got?"받음":"받기"}</button></div>`}).join("")+`<div class="row"><span><b>목표 세 개 다 하면</b><small>보너스 ${100+G.done*5}코인 + 보석 5개 · 오늘 도장 ${sd}/2</small></span><button data-m="ALL" ${D.got.length<3||D.all?"disabled":""}>${D.all?"받음":"받기"}</button></div>`}
 const helpS=()=>`<h2>게임 방법</h2><h3>폰, 컴퓨터 이어하기</h3>`+gBox()+`<p class="note">지금 상황: ${phase()||"낮"}${surgeTxt()?` · <b style="color:#e03131">${surgeTxt()}</b>`:" · 할증 없음"}</p>
 <h3>이야기: 딸배 본사의 전국 제패</h3><div class="row"><span><b>지역 정복</b><small>우리 동네부터 옆 동네, 대구, 부산, 서울, 전국, 그리고 도쿄, 방콕, 뉴욕, 파리까지. 지역마다 1등 배달 회사가 있어요. 배달하고 라이더를 늘려서 점유율 60%를 만들면 그 지역은 우리 차지. 회사 버튼에서 보여요</small><small>차지할 때마다 보석, 코인, 배달비 영구 +5%. 순위의 "정복 지역"에서 친구들과 겨뤄요</small><small>지역이 바뀌면 지도가 커지고(대구, 서울은 더 넓게), 가게 메뉴도 그 지역 음식으로 바뀌어요(부산 돼지국밥, 도쿄 라멘, 방콕 팟타이, 뉴욕 피자, 파리 크루아상). 차와 공사 구간도 늘어나요. 동네 모습도 달라져요(시장 천막, 대구 벽돌집, 부산 바다와 등대, 서울 한강과 남산타워, 도쿄 벚꽃과 도리이, 방콕 야자수와 툭툭, 뉴욕 노란 택시와 자유의 여신상, 파리 돌길과 에펠탑)</small></span></div><h3>기본</h3><div class="row"><span><b>동네 지도</b><small>들어올 때마다 가게, 집, 공원 자리가 새로 바뀌어요. 본사는 늘 한가운데</small></span></div><div class="row"><span><b>운전</b><small>화면을 누른 채 끌면 그쪽으로 달려요. 가던 반대 방향으로 끌면 브레이크</small></span></div>
-<div class="row"><span><b>배달</b><small>배달 앱에서 주문 받기 → 주황 동그라미 가게에서 잠깐 멈추기 → 파란 동그라미 손님 집에서 잠깐 멈추기</small><small>빨리, 따뜻하게 갖다줄수록 별점과 팁이 올라가요. 차에 부딪히면 음식이 식어요</small></span></div>
+<div class="row"><span><b>배달</b><small>배달 앱에서 주문 받기 → 주황 동그라미 가게에서 잠깐 멈추기 → 파란 동그라미 손님 집에서 잠깐 멈추기</small><small>빨리, 따뜻하게 갖다줄수록 별점과 팁이 올라가요. 차에 부딪히면 음식이 식고 기름과 체력이 조금 줄어요(튼튼함을 올리면 덜 줄어요)</small></span></div>
 <div class="row"><span><b>기름</b><small>떨어지면 아주 느려져요. 주유소에 멈춰 있으면 채워져요 (기름 5칸에 1코인)</small></span></div>
 <div class="row"><span><b>나가는 돈</b><small>배달비의 10%는 본사 수수료, 아침 6시마다 보험료 (10코인 + 배달 5건마다 1), 기름값, 벌금</small><small>늦으면 배달비 40% 깎이고, 15초 넘게 늦으면 60% 깎이고 지연 패널티(배달비 20%)까지. 주문 취소는 배달비 20%, 음식 들고 취소하면 음식값 변상 50%</small><small>돈이 나갈 때마다 코인 밑에 빨갛게 보여요. 회사 버튼에서 오늘 장부를 볼 수 있어요</small></span></div><div class="row"><span><b>신호</b><small>빨간불에 지나가면 벌금 5코인. 위쪽 "앞 신호"를 보고 달려요</small></span></div>
 <h3>할증 (배달비가 올라가요)</h3>
@@ -612,7 +614,8 @@ cv.addEventListener("pointerdown",e=>{engOn();const r=cv.getBoundingClientRect()
 cv.addEventListener("pointermove",e=>{if(!joy||!joy.on||e.pointerId!==joy.id)return;const r=cv.getBoundingClientRect();let dx=(e.clientX-r.left-joy.ox)/40,dy=(e.clientY-r.top-joy.oy)/40;const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}joy.dx=dx;joy.dy=dy});
 const endJ=e=>{if(joy&&e.pointerId===joy.id)joy.on=false};cv.addEventListener("pointerup",endJ);cv.addEventListener("pointercancel",endJ);
 addEventListener("keydown",e=>{engOn();keys[e.key]=true;if(e.key.startsWith("Arrow"))e.preventDefault()});addEventListener("keyup",e=>{keys[e.key]=false});
-document.addEventListener("visibilitychange",()=>{if(document.hidden)save();engTick()});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)save();else if(lsSv()>mySv)goStale();else if(docRef&&cloudOk&&gLinked()){cloudChk=true;docRef.get({source:"server"}).then(sn=>{cloudChk=false;const r=sn.exists?sn.data()||{}:{};if((r.done||0)>(G.done||0)||((r.done||0)===(G.done||0)&&(r.sv||0)>mySv)){try{localStorage.setItem(KEY,JSON.stringify(JSON.parse(JSON.stringify(r))))}catch(e){}goStale()}}).catch(()=>{cloudChk=false})}engTick()});
+window.addEventListener("pagehide",()=>save());window.addEventListener("storage",e=>{if(e.key===KEY&&lsSv()>mySv&&!document.hidden)goStale()});
 let last=performance.now(),uiT=0;
 
 
@@ -734,7 +737,7 @@ ui();requestAnimationFrame(loop);
 setTimeout(()=>{if(sheetFn)return;if(!G.st0&&(G.done||0)<1){openSheet(startS);return}if(!G.ben)openSheet(benS);else if(G.att.last!==today())openSheet(attS)},700);
 $("box").onclick=()=>{snd("tap");openBox()};$("bHelp").onclick=()=>{snd("tap");G.hv=2;openSheet(helpS)};if(G.ben&&(G.hv||0)<2)setTimeout(()=>{if((G.hv||0)<2)toast("새 기능! 위쪽 ? 를 눌러 확인해요",3.5)},2500);setInterval(ui2,1000);ui2();try{if(/KAKAOTALK/i.test(navigator.userAgent)&&!sessionStorage.getItem("ttbExt")){sessionStorage.setItem("ttbExt","1");setTimeout(openExt,300)}}catch(e){}setInterval(bgRank,600000);
 async function cloudAttach(id){const d=firebase.firestore();DB=d;UID=id;cloudOk=false;docRef=d.doc("data/users/"+id+"/ttalbae2");const sn=await docRef.get();if(sn.metadata&&sn.metadata.fromCache)return;
- if(sn.exists){const r=JSON.parse(JSON.stringify(sn.data()||{}));if((r.done||0)>(G.done||0)||((r.done||0)===(G.done||0)&&(r.coin||0)>(G.coin||0))){G=load(r);if((G.rg.i|0)!==RGI){cloudOk=true;save();return location.reload()}P.x=G.x;P.y=G.y;if(blocked(P.x,P.y)){P.x=G.x=HQ.x;P.y=G.y=HQ.y}camX=P.x;camY=P.y}}cloudOk=true;save();pushRank(true);setTimeout(bgRank,1500);ui()}
+ if(sn.exists){const r=JSON.parse(JSON.stringify(sn.data()||{}));if((r.done||0)>(G.done||0)||((r.done||0)===(G.done||0)&&((r.sv||0)>(G.sv||0)||(!r.sv&&!G.sv&&(r.coin||0)>(G.coin||0))))){G=load(r);mySv=G.sv||0;try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}if((G.rg.i|0)!==RGI){cloudOk=true;save();return location.reload()}P.x=G.x;P.y=G.y;if(blocked(P.x,P.y)){P.x=G.x=HQ.x;P.y=G.y=HQ.y}camX=P.x;camY=P.y}}cloudOk=true;save();pushRank(true);setTimeout(bgRank,1500);ui()}
 (async()=>{try{if(!window.firebase||!FBCFG.apiKey)return;firebase.initializeApp(FBCFG);const au=firebase.auth();let u=await new Promise(r=>{const un=au.onAuthStateChanged(x=>{un();r(x)})});if(!u){const cr=await au.signInAnonymously();u=cr&&cr.user}if(!u)return;await cloudAttach(u.uid)}catch(e){}})();
 }
 </script>
