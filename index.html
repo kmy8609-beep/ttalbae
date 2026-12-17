@@ -37,7 +37,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 .btns button{background:rgba(255,255,255,.95);color:#2a1a10;border-radius:16px;height:48px;font-size:15px;box-shadow:0 4px 0 rgba(0,0,0,.2);position:relative}
 .btns .main{background:var(--or);color:#fff}
 .badge{position:absolute;right:6px;top:-6px;background:#e03131;color:#fff;border-radius:10px;min-width:20px;height:20px;font-size:13px;line-height:20px;padding:0 5px}
-.toast{position:absolute;left:50%;top:30%;transform:translateX(-50%);background:rgba(20,12,8,.8);color:#fff;border-radius:16px;padding:6px 14px;font-size:17px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .25s}
+.toast{position:fixed;z-index:50;left:50vw;top:30%;transform:translateX(-50%);background:rgba(20,12,8,.8);color:#fff;border-radius:16px;padding:6px 14px;font-size:17px;white-space:normal;width:max-content;max-width:86vw;box-sizing:border-box;text-align:center;word-break:keep-all;line-height:1.4;pointer-events:none;opacity:0;transition:opacity .25s}
 .toast.on{opacity:1}
 .sheet{position:absolute;inset:0;background:rgba(20,12,8,.45);display:none;align-items:flex-end}
 .sheet.on{display:flex}
