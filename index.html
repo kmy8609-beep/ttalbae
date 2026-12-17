@@ -21,7 +21,9 @@ h1{font:20px/1.05 "Black Han Sans",sans-serif;margin:0;flex:1;white-space:nowrap
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 .top{position:absolute;left:8px;right:8px;top:8px;display:flex;gap:4px;flex-wrap:wrap;align-items:center;pointer-events:none}
 .top span{background:rgba(20,12,8,.62);color:#fff;border-radius:10px;padding:1px 7px;font-size:12px;white-space:nowrap}
-.top [hidden]{display:none!important}.fuel{display:inline-flex;align-items:center;gap:5px}.fuel i{display:block;width:40px;height:7px;border-radius:5px;background:rgba(255,255,255,.25);overflow:hidden}.fuel b{display:block;height:100%;background:#51cf66}
+.top [hidden]{display:none!important}
+.top .more{display:none!important}.stage.hx .top .more:not([hidden]){display:inline-block!important}
+@media (max-width:520px){.top span{font-size:11px;padding:1px 6px}.chips div{font-size:12px}.fuel i{width:32px}}.fuel{display:inline-flex;align-items:center;gap:5px}.fuel i{display:block;width:40px;height:7px;border-radius:5px;background:rgba(255,255,255,.25);overflow:hidden}.fuel b{display:block;height:100%;background:#51cf66}
 .chips{position:absolute;left:8px;top:40px;display:flex;flex-direction:column;gap:4px;pointer-events:none;max-width:64%}
 .chips div{background:rgba(255,255,255,.93);color:#2a1a10;border-radius:12px;padding:2px 9px;font-size:13px;line-height:1.35;border-left:6px solid var(--c)}
 .chips small{color:#8a6f60}
@@ -66,7 +68,7 @@ button:disabled{opacity:.45;cursor:default}
   <header><h1>한 콜만 더</h1><div class="pill" id="coin" style="position:relative"><span id="coinT">0 코인</span><span class="cd" id="cd" hidden></span></div><div class="pill gem" id="gem">0 보석</div><div class="pill" id="box" role="button">상자</div><button class="pill" id="bHelp" aria-label="게임 방법" style="min-height:0;font-weight:bold;color:var(--or)">?</button></header>
   <div class="stage" id="stage">
     <canvas id="cv" aria-label="동네 지도"></canvas>
-    <div class="top"><span id="rate">별점 -</span><span id="clock">낮 09:00</span><span id="wx" hidden>비</span><span id="boost" hidden></span><span id="stp"></span><span id="ng"></span><span id="cb" hidden style="background:#f76707;color:#fff"></span><span id="rv" hidden style="background:#5f3dc4;color:#fff"></span><span id="sg" hidden style="background:#e03131"></span><span class="fuel">기름 <i><b id="fuel"></b></i></span><span id="mkpos" hidden style="color:#fff"></span><span class="fuel" id="tiredW" hidden>체력 <i><b id="tired"></b></i></span></div>
+    <div class="top"><span id="rate">별점 -</span><span id="clock">낮 09:00</span><span id="wx" hidden>비</span><span id="boost" hidden></span><span id="stp" class="more"></span><span id="ng" class="more"></span><span id="cb" hidden style="background:#f76707;color:#fff"></span><span id="rv" hidden class="more" style="background:#5f3dc4;color:#fff"></span><span id="sg" hidden style="background:#e03131"></span><span class="fuel">기름 <i><b id="fuel"></b></i></span><span id="mkpos" hidden style="color:#fff"></span><span class="fuel" id="tiredW" hidden>체력 <i><b id="tired"></b></i></span><span id="hudT" role="button" style="pointer-events:auto;cursor:pointer;background:rgba(255,107,26,.9)">더보기 ▾</span></div>
     <div class="chips" id="chips"></div>
     <div class="toast" id="toast"></div>
     <div class="tut" id="tut" hidden></div>
@@ -76,6 +78,7 @@ button:disabled{opacity:.45;cursor:default}
   </div>
 </div>
 <script>
+let HX=localStorage.getItem("hudx")==="1";
 {
 const $=id=>document.getElementById(id),cv=$("cv"),cx=cv.getContext("2d");
 const KEY="ttalbae2",T=56;
@@ -478,7 +481,7 @@ function ui(){$("coinT").textContent=Math.floor(G.coin).toLocaleString()+" 코�
  const bs=$("boost");if(boostOn()){const r=Math.ceil((G.boostT-Date.now())/1000);bs.hidden=false;bs.textContent=`두 배 ${Math.floor(r/60)}:${String(r%60).padStart(2,"0")}`}else if(hot()){bs.hidden=false;bs.textContent="핫타임 1.5배"}else bs.hidden=true;
  const TT=["아래 <b>배달 앱</b>을 눌러 주문을 봐요","주문 하나를 골라 <b>받기</b>를 눌러요","<b>주황 동그라미 가게</b>로 가서 잠깐 멈추면 음식을 받아요<br>미니지도 <b>가</b> 표시, 화면을 끌면 운전해요","이제 <b>파란 동그라미 손님 집</b>으로! 미니지도 <b>집</b> 표시<br>시간 안에 도착하면 돈을 더 받아요"];
  const tu=$("tut");if(G.tut<4&&!(G.tut===1&&!sheetFn)&&!(G.tut===0&&sheetFn)){tu.hidden=false;tu.innerHTML=TT[G.tut]}else tu.hidden=true;$("bApp").classList.toggle("hint",G.tut<=1&&!sheetFn);
- $("chips").innerHTML=(!cop&&!G.rg.all&&G.done>=1?`<div style="--c:#7048e8"><b style="color:#7048e8">${rgCur()[0]}</b> 점유율 ${Math.round(rgShare()*100)}% / 60%</div>`:"")+(!cop&&vioPts()?`<div style="--c:#f08c00"><b style="color:#f08c00">신고 ${vioPts()}/20</b> 빨간불 조심</div>`:"")+(cop?`<div style="--c:#e03131"><b style="color:#e03131">경찰 추격!</b> ${Math.ceil(cop.t)}초 버티면 따돌려요</div>`:"")+orders.map(o=>`<div style="--c:${o.st==="pickup"?"#ff6b1a":"#1c7ed6"}">${o.st==="pickup"?"받으러":"배달 중"} ${esc(o.food)} <b style="color:${o.t<10?"#e03131":"inherit"}">${Math.ceil(o.t)}초</b>${o.st==="carry"?` <small>온도 ${Math.round(o.temp)}</small>`:""}</div>`).join("")}
+ $("chips").innerHTML=(HX&&!cop&&!G.rg.all&&G.done>=1?`<div style="--c:#7048e8"><b style="color:#7048e8">${rgCur()[0]}</b> 점유율 ${Math.round(rgShare()*100)}% / 60%</div>`:"")+(!cop&&vioPts()&&(HX||vioPts()>=15)?`<div style="--c:#f08c00"><b style="color:#f08c00">신고 ${vioPts()}/20</b> 빨간불 조심</div>`:"")+(cop?`<div style="--c:#e03131"><b style="color:#e03131">경찰 추격!</b> ${Math.ceil(cop.t)}초 버티면 따돌려요</div>`:"")+orders.map(o=>`<div style="--c:${o.st==="pickup"?"#ff6b1a":"#1c7ed6"}">${o.st==="pickup"?"받으러":"배달 중"} ${esc(o.food)} <b style="color:${o.t<10?"#e03131":"inherit"}">${Math.ceil(o.t)}초</b>${o.st==="carry"?` <small>온도 ${Math.round(o.temp)}</small>`:""}</div>`).join("")}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const PLAYM=10;function playTick(dt){if(!G.pt||G.pt.day!==today())G.pt={day:today(),s:0};G.pt.s+=dt;if(G.pt.s>=PLAYM*60)stampAdd("time",`오늘 ${PLAYM}분 플레이! 도장 1개`)}
 const playMin=()=>G.pt&&G.pt.day===today()?Math.floor(G.pt.s/60):0;
@@ -671,7 +674,8 @@ cv.addEventListener("pointermove",e=>{if(!joy||!joy.on||e.pointerId!==joy.id)ret
 const endJ=e=>{if(joy&&e.pointerId===joy.id)joy.on=false};cv.addEventListener("pointerup",endJ);cv.addEventListener("pointercancel",endJ);
 addEventListener("keydown",e=>{engOn();keys[e.key]=true;if(e.key.startsWith("Arrow"))e.preventDefault()});addEventListener("keyup",e=>{keys[e.key]=false});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)save();else if(lsSv()>mySv)goStale();else if(docRef&&cloudOk&&gLinked()){cloudChk=true;docRef.get({source:"server"}).then(sn=>{cloudChk=false;const r=sn.exists?sn.data()||{}:{};if((r.done||0)>(G.done||0)||((r.done||0)===(G.done||0)&&(r.sv||0)>mySv)){try{localStorage.setItem(KEY,JSON.stringify(JSON.parse(JSON.stringify(r))))}catch(e){}goStale()}}).catch(()=>{cloudChk=false})}engTick()});
-window.addEventListener("pagehide",()=>save());window.addEventListener("storage",e=>{if(e.key===KEY&&lsSv()>mySv&&!document.hidden)goStale()});
+window.addEventListener("pagehide",()=>save());
+{const st=$("stage"),hb=$("hudT");const ap=()=>{st.classList.toggle("hx",HX);hb.textContent=HX?"접기 ▴":"더보기 ▾";TOPH=-1};ap();hb.addEventListener("pointerdown",e=>{e.stopPropagation();HX=!HX;localStorage.setItem("hudx",HX?"1":"0");ap()})}window.addEventListener("storage",e=>{if(e.key===KEY&&lsSv()>mySv&&!document.hidden)goStale()});
 let last=performance.now(),uiT=0;
 
 
