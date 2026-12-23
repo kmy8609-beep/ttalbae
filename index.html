@@ -762,7 +762,7 @@ function frS(){if(rankErr)return `<p>${rankErr}</p>`;if(!rankRows)return `<p>불
 // ---------- 시트 ----------
 let sheetFn=null;
 function rgFix(){const R=G.rg;if(R.me==null){R.me=R.my/2;R.rd=R.my/2}R.riv=Math.min(R.riv||0,rgCur()[2]*.05);return R}
-const rgH=()=>G.rg.i<5?1:.5;
+function rgH(){return G.rg.i<5?1:.5}
 const rgLeft=()=>{const R=rgFix(),need=Math.max(0,1.5*(rgCur()[2]*2/3+R.riv)-R.my);if(!G.co.riders)return Math.ceil(need);const free=Math.max(0,R.me*rgH()-R.rd);return Math.max(1,Math.ceil(Math.max(0,need-free)/(1+rgH())))};
 function rgRd(x){if(G.rg.all)return;const R=rgFix(),a=Math.max(0,Math.min(x,R.me*rgH()-R.rd));R.rd+=a;R.my+=a}
 function rgGain(p){if(G.rg.all)return;const b=Math.floor(rgShare()*10);{const R=rgFix();R.me+=p;R.my+=p}const a=Math.floor(rgShare()*10);
