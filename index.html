@@ -1018,7 +1018,7 @@ const ledS=()=>{const L=led(),out=L.fuel+L.fee+L.ins+L.fine+(L.rest||0)+(L.gift|
 
 // ---------- 편의점, 쉼터 ----------
 const SNACK=[["캔커피",15,20,"졸음이 조금 깨요"],["컵라면",25,35,"든든하게 한 끼"],["에너지 드링크",45,60,"확 깨요! 대신 비싸요"]];
-const snackP=b=>b+Math.floor(G.done/10);
+const snackP=b=>Math.max(b+Math.floor(G.done/10),Math.round(GEMC()/20*b/90));
 const nearShop=()=>GAS.concat(CAFE).find(g=>Math.hypot(P.x-g.x,P.y-g.y)<46);
 const storeS=()=>{const at=nearShop();return `<h2>${at&&at.k==="cafe"?"쉼터":"주유소"} 편의점</h2><p class="note">체력 ${Math.round(100-(G.tired||0))}/100 · 바로 먹거나, 가방에 넣어 두고 나중에 먹어요 (가방은 간식마다 5개까지)</p>`+
  SNACK.map((x,i)=>`<div class="row"><span><b>${x[0]}</b><small>체력 +${x[2]} · ${x[3]}</small></span><span style="display:flex;gap:6px"><button data-snack="${i}" ${!at||G.coin<snackP(x[1])||(G.tired||0)<=0?"disabled":""}>먹기 ${snackP(x[1])}</button><button data-snackb="${i}" style="background:#8d5524;color:#fff" ${!at||G.coin<snackP(x[1])||((G.bag||[])[i]||0)>=5?"disabled":""}>가방에 ${((G.bag||[])[i]||0)}/5</button></span></div>`).join("")+
