@@ -761,8 +761,9 @@ function frS(){if(rankErr)return `<p>${rankErr}</p>`;if(!rankRows)return `<p>불
 // ---------- 시트 ----------
 let sheetFn=null;
 function rgFix(){const R=G.rg;if(R.me==null){R.me=R.my/2;R.rd=R.my/2}R.riv=Math.min(R.riv||0,rgCur()[2]*.05);return R}
-const rgLeft=()=>{const R=rgFix(),need=Math.max(0,1.5*(rgCur()[2]*2/3+R.riv)-R.my);if(!G.co.riders)return Math.ceil(need);const free=R.me-R.rd;return Math.max(1,Math.ceil(Math.max(0,need-free)/2))};
-function rgRd(x){if(G.rg.all)return;const R=rgFix(),a=Math.max(0,Math.min(x,R.me-R.rd));R.rd+=a;R.my+=a}
+const rgH=()=>G.rg.i<5?1:.5;
+const rgLeft=()=>{const R=rgFix(),need=Math.max(0,1.5*(rgCur()[2]*2/3+R.riv)-R.my);if(!G.co.riders)return Math.ceil(need);const free=Math.max(0,R.me*rgH()-R.rd);return Math.max(1,Math.ceil(Math.max(0,need-free)/(1+rgH())))};
+function rgRd(x){if(G.rg.all)return;const R=rgFix(),a=Math.max(0,Math.min(x,R.me*rgH()-R.rd));R.rd+=a;R.my+=a}
 function rgGain(p){if(G.rg.all)return;const b=Math.floor(rgShare()*10);{const R=rgFix();R.me+=p;R.my+=p}const a=Math.floor(rgShare()*10);
  if(!G.rg.intro){G.rg.intro=true;setTimeout(()=>toast(`목표: ${rgCur()[0]}에서 "${rgCur()[1]}" 회사 이기기! 점유율 60%면 차지해요`,4),2500)}else if(a>b&&a<6)toast(`${rgCur()[0]} 점유율 ${Math.round(rgShare()*100)}%`,1.6);rgCheck()}
 function rgTick(dt){if(G.rg.all)return;if(G.co.riders)rgRd(riderRate()*dt/60);if(!paused&&G.rg.my>0)G.rg.riv=Math.min(rgCur()[2]*.05,G.rg.riv+rgCur()[2]*.00002*dt);if(Math.random()<dt/2)rgCheck()}
@@ -774,7 +775,7 @@ function rgGo(){save();toast("새 지역으로 이동 중…",3);setTimeout(()=>
 const rgWinS=()=>{const w=rgWon||{name:rgCur()[0],rival:rgCur()[1],gm:0,cn:0,next:null};return `<h2>${esc(w.name)} 정복!</h2><p><b>${esc(w.rival)}</b> 회사를 이기고 ${esc(w.name)} 배달 1등이 됐어요.</p><div class="row"><span><b>보상</b><small>보석 ${w.gm}개 · ${w.cn.toLocaleString()}코인 · 배달비 영구 +5% (지금까지 +${5*G.rg.won}%)</small></span></div>`+
  (w.next?`<div class="row"><span><b>다음 목표: ${esc(w.next[0])}</b><small>"${esc(w.next[1])}" 회사가 기다리고 있어요. 지도가 ${RGB[REG.indexOf(w.next)]>B?"더 커지고 ":"새로 바뀌고 "}가게도 바뀌어요. 차도 많아지고 공사 구간도 늘어나요</small></span></div><div class="go"><button data-a="rggo" style="background:#7048e8">${esc(w.next[0])}, 출발!</button></div>`:`<p class="note">전국도, 해외도 모두 우리 한콜 본사 차지! 배달의 전설이 됐어요.</p>`)};
 const rgS=()=>{const R=rgCur(),p=Math.round(rgShare()*100);return `<h3>지역 정복 (${G.rg.won}/${REG.length}곳)</h3>`+(G.rg.all?`<p>세계 제패 완료! 모든 지역이 우리 차지예요.</p>`:
- `<div class="row"><span><b>${esc(R[0])} vs ${esc(R[1])}</b><small>내 점유율 ${p}% · 60%가 되면 차지해요</small><small>내가 배달한 힘 ${Math.floor(rgFix().me)}, 라이더가 도운 힘 ${Math.floor(G.rg.rd)}. 라이더는 내가 직접 배달한 만큼까지만 도와줘요. 앞으로 직접 ${rgLeft()}건쯤 남았어요</small><i class="bar"><i style="width:${Math.min(100,p/60*100)}%"></i></i></span></div>
+ `<div class="row"><span><b>${esc(R[0])} vs ${esc(R[1])}</b><small>내 점유율 ${p}% · 60%가 되면 차지해요</small><small>내가 배달한 힘 ${Math.floor(rgFix().me)}, 라이더가 도운 힘 ${Math.floor(G.rg.rd)}. 라이더는 내가 직접 배달한 힘의 ${rgH()<1?"절반":"똑같은 만큼"}까지만 도와줘요. 앞으로 직접 ${rgLeft()}건쯤 남았어요</small><i class="bar"><i style="width:${Math.min(100,p/60*100)}%"></i></i></span></div>
  <p class="note">차지할 때마다 보석, 코인, 배달비 영구 +5%. 순서: ${REG.map((r,i)=>i<G.rg.i||G.rg.all?`<s>${r[0]}</s>`:i===G.rg.i?`<b>${r[0]}</b>`:r[0]).join(" → ")}</p>`)};
 let sheetAt=0;function openSheet(fn){sheetAt=performance.now();sheetFn=fn;paused=true;$("sheet").classList.add("on");render()}
 function closeSheet(){lastHtml="";lastFn=null;if(sheetFn===rgWinS&&G.rg.newmap){sheetFn=null;return rgGo()}if(sheetFn===benS)G.ben=true;sheetFn=null;paused=false;$("sheet").classList.remove("on");save()}
