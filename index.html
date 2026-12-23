@@ -233,7 +233,7 @@ function econTick(){const now=Date.now();if(!G.carEver)G.carEver=(G.cars||[]).sl
 const bestCar=()=>{const c=G.cars||[];if(c.includes(G.carSel))return G.carSel;let b=-1;for(const i of c)if(i>b)b=i;return b},drvCost=()=>{const b=bestCar();return b<0?0:Math.max(2000,Math.round(CARS[b][1]*.03))},drvDone=()=>G.drv&&G.drv.d===today();
 const moodOn=()=>!!(G.mood&&G.mood.u>Date.now()),moodP=()=>moodOn()?G.mood.p:0,moodMin=()=>moodOn()?Math.ceil((G.mood.u-Date.now())/60000):0;
 const actN=()=>{const t=new Date().toDateString(),y=new Date(Date.now()-864e5).toDateString(),a=G.dd||{},b=G.dp||{};return Math.max(a.d===t||a.d===y?a.n||0:0,b.d===y?b.n||0:0)},actF=()=>G.done<60?1:.3+.7*Math.min(1,actN()/30);
-const bossP=()=>{let v=G.co.riders?riderRate()*60:0;for(const x of Object.values((G.biz&&G.biz.s)||{}))v+=Math.max(0,bzCalc(x).profit)*actF();return Math.max(0,Math.round(v*.67-30))};
+const bossP=()=>{let v=G.co.riders?riderRate()*600:0;for(const x of Object.values((G.biz&&G.biz.s)||{}))v+=Math.max(0,bzCalc(x).base)*actF();return Math.max(0,Math.round(v*1.34-60))};
 const actS=()=>G.done<60?"":`<div class="row" style="background:#e7f5ff"><span><b>직원 의욕 ${Math.round(actF()*100)}%</b><small>${actN()>=30?"최고예요! 회사와 가게가 100% 벌어요":`사장이 배달하면 직원도 힘내요. ${30-actN()}건 더 하면 회사와 가게 수입 100%`}</small><i class="bar"><i style="width:${Math.round(actF()*100)}%"></i></i><small>어제나 오늘 30건을 하면 100%, 안 하면 30%까지 내려가요${bossP()?` · 내 배달 1건마다 사장 보너스 +${bossP().toLocaleString()}코인`:""}</small></span></div>`;
 const coSoft=m=>m<=8?m:8*Math.sqrt(m/8);const coMul=()=>coSoft((1+.25*G.co.fleet)*(1+.5*G.co.branch)*(1+.1*advL())*(1+.15*(G.co.edu||0))*(1+.2*(G.co.app||0))*(1+itemB("rider")));
 const COGR=[[0,"동네 구멍가게"],[8,"작은 배달 대행"],[20,"중소기업"],[35,"중견기업"],[55,"대기업"],[80,"배달 재벌"]];
@@ -287,8 +287,8 @@ const timeMul=()=>(dawn()?1.6:night()?1.3:1)*(rushOn()?1.4:1),wxMul=()=>G.rain?(
 const phase=()=>dawn()?"새벽":night()?"밤":rushOn()?(G.min<700?"출근길 정체":"퇴근길 정체"):peak()?(G.min<900?"점심 피크":"저녁 피크"):heatOn()?"폭염":"";
 const surgeTxt=()=>{const a=[];if(dawn())a.push("새벽 +60%");else if(night())a.push("밤 +30%");if(rushOn())a.push("정체 +40%");if(G.rain)a.push(G.storm?"폭우 +60%":"비 +30%");return a.join(" · ")};
 const advL=()=>G.co.advOff?0:G.co.adv,coBuf=()=>{const b=G.co.bf;return b&&b.u>Date.now()?b.m:1};
-const riderMax=()=>3+3*G.co.branch+2*(G.co.bldg||0),riderRate=()=>actF()*coBuf()*G.co.riders*.12*coMul();
-const coCosts=()=>{const c=G.co,b=c.branch||0,r=c.riders||0,a=advL();return{rent:b?.08*b*(1+.3*b):0,mnt:r*(c.fleet||0)*.005+Math.max(0,riderRate()-10)*.15,adv:a*.012*(1+.15*a),ins:c.ins?r*.03:0}},costRate=()=>{const k=coCosts();return k.rent+k.mnt+k.adv+k.ins};
+const riderMax=()=>3+3*G.co.branch+2*(G.co.bldg||0),riderRate=()=>.1*actF()*coBuf()*G.co.riders*.12*coMul();
+const coCosts=()=>{const c=G.co,b=c.branch||0,r=c.riders||0,a=advL();return{rent:b?.1*.08*b*(1+.3*b):0,mnt:.1*(r*(c.fleet||0)*.005+Math.max(0,riderRate()*10-10)*.15),adv:.1*a*.012*(1+.15*a),ins:c.ins?.1*r*.03:0}},costRate=()=>{const k=coCosts();return k.rent+k.mnt+k.adv+k.ins};
 let costAcc={},quitT=0,evT=0;
 function coLed(){const L=led();if(!L.co)L.co={rev:0,wage:0,rent:0,mnt:0,adv:0,ins:0,ev:0};return L.co}
 function riderQuit(msg){if(G.co.riders>0){G.co.riders--;toast(msg,3)}}
@@ -342,9 +342,9 @@ const bzNb=i=>{const r=Math.floor(i/6),c=i%6,o=[];if(r>0)o.push(i-6);if(r<5)o.pu
 function bzCalc(s,at){const g=s.g,now=at||Date.now(),prm=s.pr&&s.pr.u>now?s.pr.m:0;let seats=0,tb=0,pl=0,dw=0,fr=0;const ks=[];
  for(let i=0;i<36;i++){const t=g[i];if(t==="T"){tb++;seats+=4+(bzNb(i).some(j=>g[j]==="P")?1:0)}else if(t==="P")pl++;else if(t==="D")dw++;else if(t==="F")fr++;else if(t==="K")ks.push(5+3*Math.min(2,bzNb(i).filter(j=>g[j]==="F").length))}
  ks.sort((a,b)=>b-a);const kit=ks.slice(0,Math.min(ks.length,s.chef||0)).reduce((a,c)=>a+c,0),served=Math.min(seats,(s.hall||0)*12),mul=(1+Math.min(.32,pl*.04))*(1+.12*(s.int||0))*(1+prm),dine=served*Math.min(.8,.35*mul),del=Math.min(dw,s.rider||0)*Math.min(4,2.5*mul),dem=dine+del,sold=Math.min(kit,dem),
-  price=8*(1+.25*(s.lv||0))*(1+.05*Math.min(4,fr))*(1+.04*(s.int||0))*bzM(),rev=sold*price,wage=((s.chef||0)*3+(s.hall||0)*2+(s.rider||0)*2)*bzM(),gross=rev-wage,cost=gross>0?gross*.5:0,help=sold>0?Math.max(0,7.2*bzM()-.3*(gross-cost)):0,profit=gross-cost+help;
+  price=8*(1+.25*(s.lv||0))*(1+.05*Math.min(4,fr))*(1+.04*(s.int||0))*bzM(),rev=sold*price,wage=((s.chef||0)*3+(s.hall||0)*2+(s.rider||0)*2)*bzM(),gross=rev-wage,cost=gross>0?gross*.95:0,base=gross>0?gross*.5:gross,help=sold>0&&gross>0?Math.max(0,7-.08*base):0,profit=gross-cost+help;
  let neck;if(kit<dem-.01)neck=(s.chef||0)<ks.length?"요리사가 모자라요":"주방이 모자라요. 화구를 더 놓아요";else if(served<seats)neck="홀 직원이 모자라요";else neck=served>=seats&&dine>=served*.79?"자리가 꽉 찼어요. 식탁을 더 놓아요":"손님이 더 와야 해요. 홍보, 인테리어, 화분, 배달 창구";
- return{help,cost,seats,tb,pl,dw,fr,kn:ks.length,kit,dem,sold,rev,wage,profit,price,neck,served,dine,del,prm}}
+ return{help,base,cost,seats,tb,pl,dw,fr,kn:ks.length,kit,dem,sold,rev,wage,profit,price,neck,served,dine,del,prm}}
 function bzAcc(s){const now=Date.now(),t0=Math.max(s.last||now,now-720*60000);const seg=(a,b)=>{const m=(b-a)/60000;if(m<=0)return;const c=bzCalc(s,a+1);s.cash=Math.max(0,(s.cash||0)+c.profit*m*(c.profit>0?actF():1));s.tot=(s.tot||0)+c.sold*m};if(s.pr&&s.pr.u>t0&&s.pr.u<now){seg(t0,s.pr.u);seg(s.pr.u,now)}else seg(t0,now);const p=bzCalc(s).profit;if(p>0)s.cash=Math.min(s.cash,p*720);s.last=now;return s.cash}
 const bzVal=s=>{const c=bzCalc(s),day=Math.max(0,c.profit)*1440,reg=Math.min(1.5,(s.tot||0)/5000),base=Math.round((s.buyP||20000*bzM())*.7+(s.inv||0)*.5),prem=Math.round(day*2*reg);return{base,prem,reg,all:base+prem}};
 const bzShop=()=>bzD().s[bzCur];
@@ -370,7 +370,7 @@ const bizS=()=>{const s=bzShop();if(!s)return bizListS();const c=bzCalc(s),g=s.g
  else{opt=Object.entries(BZST).map(([r,x])=>{const n=s[r]||0,mx=bzMax(s,r),hc=Math.round(x[1]*bzM());return `<div class="row" style="padding:3px 8px;margin:2px 0"><span><b>${x[0]} ${n}명</b><small>월급 분당 ${Math.round(x[2]*bzM())} · ${r==="chef"?"화구 1개에 1명":r==="rider"?"배달 창구 1개에 1명":"식탁 3개에 1명"} (지금 쓸 자리 ${mx})</small></span><button data-bzf="${r}" class="g" ${n<1?"disabled":""}>-</button><button data-bzh="${r}" ${n>=mx||G.coin<hc?"disabled":""}>+ ${hc.toLocaleString()}</button></div>`}).join("")+
   `<div class="row" style="padding:4px 8px;margin:3px 0"><span><b>메뉴 개발 ${s.lv||0}/5</b><small>음식값 +25%씩</small></span><button data-a="bzmenu" ${(s.lv||0)>=5||G.coin<Math.round(3000*2**(s.lv||0)*bzM())?"disabled":""}>${(s.lv||0)>=5?"최고":Math.round(3000*2**(s.lv||0)*bzM()).toLocaleString()}</button></div>`}
  return `<h2 class="mgh" style="color:${s.c||"inherit"}">${esc(bzCur)} <small style="font:14px Jua;color:var(--mute)">${esc(s.food||"")}</small></h2>`+
-  `<div class="row" style="padding:4px 8px;margin:2px 0"><span><small>금고 (분당 ${c.profit>=0?"+":""}${c.profit.toFixed(0)} = 매출 ${c.rev.toFixed(0)} - 월급 ${c.wage.toFixed(0)} - 재료, 임대료 ${c.cost.toFixed(0)}${c.help>=.5?" + 새 가게 응원금 "+c.help.toFixed(0):""})</small><b id="bzCash">${Math.floor(bzAcc(s)).toLocaleString()}코인</b></span><button data-a="bzget">받기</button></div>`+
+  `<div class="row" style="padding:4px 8px;margin:2px 0"><span><small>금고 (분당 ${c.profit>=0?"+":""}${c.profit.toFixed(0)} = 매출 ${c.rev.toFixed(0)} - 월급 ${c.wage.toFixed(0)} - 재료, 임대료, 본사 몫 ${c.cost.toFixed(0)}${c.help>=.5?" + 새 가게 응원금 "+c.help.toFixed(0):""})</small><b id="bzCash">${Math.floor(bzAcc(s)).toLocaleString()}코인</b></span><button data-a="bzget">받기</button></div>`+
   `<p class="bzs">${c.neck} · 주방 ${c.kit}그릇 / 손님 ${c.dem.toFixed(1)}그릇 (분당)</p>`+
   `<div class="bzw"><div class="bzg${bzTab==="build"?"":" sm"}">${cells}</div><canvas id="bzCv"></canvas></div>`+
   `<div class="tabs r1" style="margin:4px 0"><button data-bzt="build" class="${bzTab==="build"?"on":""}">꾸미기</button><button data-bzt="staff" class="${bzTab==="staff"?"on":""}">직원, 메뉴</button><button data-bzt="sell" class="${bzTab==="sell"?"on":""}">홍보, 팔기</button><button data-a="bzlist">목록</button></div>`+opt};
@@ -411,7 +411,7 @@ function bzAnim(dt){const cv2=$("bzCv"),s=bzShop();if(!cv2||sheetFn!==bizS||!s)r
  for(const p of bzStaff)man(p.x,p.y,"#2b2b2b","#e8590c");
  for(const p of bzPart){man(p.x,p.y,p.col,p.k==="r"?"#ffd43b":null);if(p.k==="r"){x.fillStyle="#fff";x.fillRect(p.x+4,p.y-3,5,5)}if(p.ph===2&&p.t>1&&p.t<3.6){x.fillStyle="#fff";x.font="9px Jua";x.textAlign="center";x.fillText("냠",p.x,p.y-12)}}}
 // 오프라인 라이더 수입
-function offCatch(away,load){if((G.co.riders||G.co.branch||advL())&&away>(load?60:0)){const e=Math.round(away*riderRate()),cst=Math.round(away*costRate()),net=e-cst;rgRd(e/90);const C=coLed(),k=coCosts(),tot=costRate()||1;C.rev+=e/.6;C.wage+=e/.6*.4;const paid=Math.min(cst,G.coin+e);for(const w of["rent","mnt","adv","ins"])C[w]+=Math.round(paid*k[w]/tot);let msg;if(G.coin+net<0){G.coin=0;const q=Math.min(G.co.riders,1);G.co.riders-=q;msg=`자리를 비운 동안 회사가 적자였어요. 돈이 모자라 라이더 ${q}명이 그만뒀어요`}else{G.coin+=net;msg=net>=0?`자리를 비운 동안 회사가 ${net}코인 벌었어요 (매출 ${e} - 지출 ${cst})`:`자리를 비운 동안 회사가 ${-net}코인 적자였어요 (매출 ${e} - 지출 ${cst})`}if((e||cst)&&away>60)setTimeout(()=>toast(msg,3.5),600)}G.co.last=Date.now()}
+function offCatch(away,load){if((G.co.riders||G.co.branch||advL())&&away>(load?60:0)){const e=Math.round(away*riderRate()),cst=Math.round(away*costRate()),net=e-cst;rgRd(e/9);const C=coLed(),k=coCosts(),tot=costRate()||1;C.rev+=e/.6;C.wage+=e/.6*.4;const paid=Math.min(cst,G.coin+e);for(const w of["rent","mnt","adv","ins"])C[w]+=Math.round(paid*k[w]/tot);let msg;if(G.coin+net<0){G.coin=0;const q=Math.min(G.co.riders,1);G.co.riders-=q;msg=`자리를 비운 동안 회사가 적자였어요. 돈이 모자라 라이더 ${q}명이 그만뒀어요`}else{G.coin+=net;msg=net>=0?`자리를 비운 동안 회사가 ${net}코인 벌었어요 (매출 ${e} - 지출 ${cst})`:`자리를 비운 동안 회사가 ${-net}코인 적자였어요 (매출 ${e} - 지출 ${cst})`}if((e||cst)&&away>60)setTimeout(()=>toast(msg,3.5),600)}G.co.last=Date.now()}
 offCatch(Math.min(8*3600,(Date.now()-(G.co.last||Date.now()))/1000),1);
 // ---------- 공사 구간 (등급이 오르면 생김) ----------
 let closedKey="";
@@ -783,7 +783,7 @@ const rgLeft=()=>{const R=rgFix(),need=Math.max(0,1.5*(rgCur()[2]*2/3+R.riv)-R.m
 function rgRd(x){if(G.rg.all)return;const R=rgFix(),a=Math.max(0,Math.min(x,R.me*rgH()-R.rd));R.rd+=a;R.my+=a}
 function rgGain(p){if(G.rg.all)return;const b=Math.floor(rgShare()*10);{const R=rgFix();R.me+=p;R.my+=p}const a=Math.floor(rgShare()*10);
  if(!G.rg.intro){G.rg.intro=true;setTimeout(()=>toast(`목표: ${rgCur()[0]}에서 "${rgCur()[1]}" 회사 이기기! 점유율 60%면 차지해요`,4),2500)}else if(a>b&&a<6)toast(`${rgCur()[0]} 점유율 ${Math.round(rgShare()*100)}%`,1.6);rgCheck()}
-function rgTick(dt){if(G.rg.all)return;if(G.co.riders)rgRd(riderRate()*dt/60);if(!paused&&G.rg.my>0)G.rg.riv=Math.min(rgCur()[2]*.05,G.rg.riv+rgCur()[2]*.00002*dt);if(Math.random()<dt/2)rgCheck()}
+function rgTick(dt){if(G.rg.all)return;if(G.co.riders)rgRd(riderRate()*dt/6);if(!paused&&G.rg.my>0)G.rg.riv=Math.min(rgCur()[2]*.05,G.rg.riv+rgCur()[2]*.00002*dt);if(Math.random()<dt/2)rgCheck()}
 let rgWon=null;
 function rgCheck(){if(G.rg.all||rgShare()<.6)return;const R=rgCur(),gm=1,cn=R[2]*20;G.rg.won++;G.gem=(G.gem||0)+gm;G.coin+=cn;led().earn+=cn;
  rgWon={name:R[0],rival:R[1],gm,cn,next:REG[G.rg.i+1]||null};if(G.rg.i>=REG.length-1)G.rg.all=true;else{G.rg.i++;G.rg.my=0;G.rg.riv=0;G.rg.me=0;G.rg.rd=0;G.rg.newmap=true}
