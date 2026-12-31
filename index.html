@@ -1323,11 +1323,18 @@ const HP=Math.PI/2,W3=a=>((a+Math.PI*3)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.
 // 교차로(bx,by)에서 h쪽으로 나갈 길이 있나
 function out3(bx,by,h){const[dx,dy]=DR3[h];let ok=0;for(const o of[0,1]){let f=1;for(const k of[1,2]){const x=dx?bx*7+(dx>0?1+k:-k):bx*7+o,y=dy?by*7+(dy>0?1+k:-k):by*7+o;if(!isRoad(x,y)||CLOSED.has(x+","+y))f=0}ok|=f}return!!ok}
 const TCH=matchMedia("(pointer:coarse)").matches;const jF3=v=>Math.sign(v)*Math.max(0,Math.min(1,(Math.abs(v)-8)/52));
-// 손가락 꺾기: 네거리 앞에서 옆으로 82픽셀 넘게 0.45초 안에 쭉 밀면 그쪽으로 꺾음. 조금 밀거나 천천히 밀면 자리만 옮김. 정한 뒤 반대로 밀면 취소
-function swipe3(){const n=clockSec,L=joy.sw=joy.sw||[],pn=P.tB?P.tq||P.rq:0;L.push([n,joy.px,joy.py||0,P.off==null?28:P.off]);while(L.length&&n-L[0][0]>.45)L.shift();
- if(joy.sL){if(Math.abs(joy.px-L[Math.max(0,L.length-4)][1])<6)joy.sL=0;else return 1}
- for(const q of L){const d=joy.px-q[1],v=Math.abs((joy.py||0)-q[2]),t=Math.sign(d);if(v>Math.abs(d)*.7)continue;
-  if(pn&&t===-pn&&Math.abs(d)>=32||(!pn&&Math.abs(d)>=82&&(t<0?P.cL:P.cR))){turnB(t);P.off=pn?P.off:q[3];P.mT=0;joy.sL=1;joy.sw=[];snd("tap");return 1}}return 0}
+// 손가락 꺾기: 네거리 앞에서 그쪽으로 45픽셀 넘게 밀고 0.35초 누르고 있으면 꺾음. 덜 밀거나 금방 놓으면 자리만 옮김. 네거리에서 멀 때(P.zL, P.zR 밖) 민 것도 자리만 옮김. 가운데를 지나 반대로 밀면 취소
+// joy.ax 처음 짚은 자리, joy.tc 넘게 민 때, joy.hL 이미 썼음(손가락이 가운데로 돌아와야 다시 꺾을 수 있음)
+function swipe3(){const n=clockSec,dt=Math.min(.1,Math.max(0,n-(joy.nt??n)));joy.nt=n;if(joy.ax==null){joy.ax=joy.px;joy.ay=joy.py||0}
+ const d=joy.px-joy.ax,v=Math.abs((joy.py||0)-joy.ay),t=Math.sign(d),A=Math.abs(d),pn=P.tB?P.tq||P.rq:0;
+ if(pn&&t===-pn&&A>=32){turnB(t);joy.hL=1;joy.tc=null;P.mT=0;snd("tap");return 1}
+ if(A<25)joy.hL=0;
+ if(A<45){joy.tc=null;if(!joy.hL)joy.ax+=d*Math.min(1,dt*.5);return 0}
+ if(joy.hL)return pn?1:0;
+ if(joy.tc==null||joy.td!==t){joy.tc=n;joy.td=t}
+ if(v>A*1.2)return 0;
+ const z=t<0?P.zL:P.zR;if(!pn&&n-joy.tc>=.35&&z){turnB(t);if(P.off!=null)P.off=Math.max(6,P.off);joy.hL=1;P.mT=0;snd("tap");return 1}
+ if(!z&&n-joy.tc>.55)joy.hL=1;return 0}
 function steer3(x,y,dt){if(!TA.on&&joy&&joy.on&&joy.px!=null&&Math.abs(joy.dx)<.6){joy.ox+=(joy.px-joy.ox)*Math.min(1,dt*.9);if(joy.py<joy.oy)joy.oy+=(joy.py-joy.oy)*Math.min(1,dt*3);joy.dx=jF3(joy.px-joy.ox)}P.ang=W3(P.ang);const sp=Math.hypot(P.vx,P.vy),j=TA.on?TA.g:!!(joy&&joy.on),gas0=TA.on?+!!TA.g:j||y<0||x?1:0;
  if(P.hd==null)P.hd=((Math.round(P.ang/HP)%4)+4)%4;
  // 유턴 단추: 한 번 누르면 저절로 멈추고 돌아서 반대 차선으로
@@ -1352,7 +1359,7 @@ function steer3(x,y,dt){if(!TA.on&&joy&&joy.on&&joy.px!=null&&Math.abs(joy.dx)<.
  if(ez&&!navG&&!P.tB){const o=orders.find(o=>oN(o)===1),g=o&&(o.st==="pickup"?o.r:o.h);if(g&&Math.hypot(P.x-g.x,P.y-g.y)<61){P.v=Math.max(0,P.v-P.v*4*dt-120*dt);return[0,0]}}
  if(P.rq){const t=P.rq,[k,D]=near((P.hd+t+4)%4);if(D<T*3.6&&out3(...iv(k),(P.hd+t+4)%4)){P.tq=t;P.tk=k;P.tA=0}}
  // 꺾을 수 있는 네거리가 다가오면 화면에 단추가 뜸
- {const o=t=>{const n=(P.hd+t+4)%4,[k,D]=near(n);return D<T*6.5&&out3(...iv(k),n)};P.cL=o(-1);P.cR=o(1)}
+ {const o=t=>{const n=(P.hd+t+4)%4,[k,D]=near(n);return D<T*6.5&&out3(...iv(k),n)};P.cL=o(-1);P.cR=o(1);const zn=t=>near((P.hd+t+4)%4)[1]<Math.max(T*3.6,sp*1.6);P.zL=P.cL&&zn(-1);P.zR=P.cR&&zn(1)}
  if(P.tq){const[k]=near((P.hd+P.tq+4)%4);if(k!==P.tk)P.tq=P.rq=0}
  // 막다른 앞길이면 갈 수 있는 쪽으로
  let fk=Math.floor(p/B7);{const e=dir>0?fk*B7+T*2:fk*B7;if((e-p)*dir<0)fk+=dir}const ahead=out3(...iv(fk),P.hd),toF=(fk*B7+T-p)*dir;
@@ -1362,15 +1369,15 @@ function steer3(x,y,dt){if(!TA.on&&joy&&joy.on&&joy.px!=null&&Math.abs(joy.dx)<.
   if(D<Math.max(10,Math.min(P.tq>0?30:50,sp/tr*.62+sp/slip*.7))){P.hd=nh;P.tq=0;P.rq=0;P.tB=0;P.eA=0;P.eS=null;P.eT=1;P.tw=big?sx:0;P.st3=0;P.off=P.off>28?P.off:28;h=P.hd%2===0;dir=P.hd<2?1:-1;rs=h?dir:-dir;p=h?P.x:P.y;q=h?P.y:P.x;base=Math.floor((q+28)/B7);cen=base*B7+T}}
  // 달릴 자리: 미는 세기만큼 천천히 옮겨 가고 놓으면 그대로, 도착지가 가까우면 그쪽으로
  // 손가락(마우스)은 움직인 만큼 바로 옆으로, 자판은 누르는 동안 옆으로
- const jt=!TA.on&&joy&&joy.on&&joy.px!=null;P.mT=Math.max(0,(P.mT||0)-dt);if(jt){const d=joy.lp==null?0:joy.px-joy.lp;joy.lp=joy.px;if(P.off==null)P.off=28;if(!swipe3()&&Math.abs(d)>.4&&!P.tq&&!P.uT){P.off=Math.max(-43,Math.min(43,P.off+d*1.3));P.mT=1.2}}
+ const jt=!TA.on&&joy&&joy.on&&joy.px!=null;P.mT=Math.max(0,(P.mT||0)-dt);if(jt){const d=joy.lp==null?0:joy.px-joy.lp;joy.lp=joy.px;if(P.off==null)P.off=28;if(!swipe3()&&Math.abs(d)>.4&&!P.tq&&!P.uT){P.off=Math.max(-43,Math.min(43,P.off+d*1.1));P.mT=1.2}}
  const s=jt||P.tw||P.tq?0:P.st3;if(Math.abs(s)>.12)P.mT=1.2;const cur=(q-cen)*rs,mv=Math.sign(s)*Math.abs(s)**1.7*72;if(P.off==null)P.off=28;if(Math.abs(s)>.04)P.off=Math.max(cur-7,Math.min(cur+7,P.off+mv*dt));P.off=Math.max(-43,Math.min(43,P.off));let off=P.off,auto=0;
  if(!carOn()&&!P.tq&&!P.mT)for(const c of cars){if(c.axis!==(h?"h":"v"))continue;const f=((h?c.x:c.y)-p)*dir;if(f<-24||f>130)continue;const l=((h?c.y:c.x)-cen)*rs,g=off-l;if(Math.abs(g)<15&&Math.abs(g)>4&&Math.abs(cur-l)>4)off=Math.max(-43,Math.min(43,l+Math.sign(g)*15))}
 const tO=ez&&!navG&&orders.length?orders.find(o=>oN(o)===1):null,nO=ez&&navG?{st:"nav",h:navG}:null;
  if(Math.abs(s)<.12&&!P.tq&&!P.mT)for(const z of nO?[nO,...orders]:orders){const g=z.st==="pickup"?z.r:z.h,f=((h?g.x:g.y)-p)*dir,l=((h?g.y:g.x)-cen)*rs;if(f>-30&&f<(l>0?150:110)&&Math.abs(l)<T*2.6&&(z===tO||z===nO||cur*l>0&&Math.abs(cur)>12||sp<maxV()*.4)){off=l>0?41:-41;auto=1;if(z===tO||z===nO){const lim=48+Math.max(0,f-22)*1.1;if(sp>lim){P.v+=(lim-P.v)*Math.min(1,dt*7);gas=Math.min(gas,lim/maxV())}}}}
  {let c1=0,c2=0;for(let k=0;k<5;k++){const f=Math.floor(p/T)+dir*k,b=base*7,rL=rs>0?1:0,t=n=>h?f+","+(b+n):(b+n)+","+f;if(CLOSED.has(t(rL)))c1=1;if(CLOSED.has(t(1-rL)))c2=1}if(c1&&!c2)off=Math.min(off,-28);else if(c2&&!c1)off=Math.max(off,28)}
- // 손가락으로 밀 때는 핸들을 더 꺾지 않고 자리를 바로 옮김(달리는 속도만큼만)
- let rs0=0;if(P.mT&&jt&&!P.tq){const m=Math.max(-1,Math.min(1,(off-cur)*6/170))*Math.min(170,sp*1.6)*dt;if(h)P.y+=m*rs;else P.x+=m*rs;rs0=m}
- const a=P.hd*HP+Math.max(-.6,Math.min(.6,(off-cur-rs0)/(jt&&P.mT?120:P.mT?48:95)+(auto||mv>0&&(cur>40||P.off>=43)||mv<0&&(cur<-40||P.off<=-43)?0:mv/Math.max(60,sp))));
+ // 손가락으로 밀 때: 무게가 있는 것처럼 서서히 힘이 붙었다가 서서히 멈추며 옆으로 감(P.lv = 옆으로 가는 속도, 그림은 그만큼 기울고 돌아감)
+ {const on=P.mT&&jt&&!P.tq&&!P.uT,tv=on?Math.max(-1,Math.min(1,(off-cur)*3.4/100))*Math.min(100,sp*.95):0;P.lv=(P.lv||0)+(tv-(P.lv||0))*Math.min(1,dt*(on?7:9));if(Math.abs(P.lv)>.5&&!P.tq&&!P.uT){let m=P.lv*dt;const nx=cur+m;if(nx>43&&m>0||nx<-43&&m<0)m=P.lv=0;if(h)P.y+=m*rs;else P.x+=m*rs}}
+ const a=P.hd*HP+Math.max(-.6,Math.min(.6,(jt&&P.mT?0:off-cur)/(P.mT?48:95)+(auto||mv>0&&(cur>40||P.off>=43)||mv<0&&(cur<-40||P.off<=-43)?0:mv/Math.max(60,sp))));
  if(!gas)return[0,0];return[Math.cos(a)*gas,Math.sin(a)*gas]}
 // 꺾기 단추: 누르면 무조건 그쪽으로(여러 번 눌러도 그대로). 내가 고른 것을 취소하려면 반대쪽을 누름(그 네거리는 직진)
 function turnB(t){if(TA.on||P.uT)return;const pn=P.tq||(P.rT>0?P.rq:0),can=t<0?P.cL:P.cR;if(pn===-t&&(P.tB||!can)){P.eS=P.eK;P.eC=6;P.tq=P.rq=0;P.tB=P.eA=0;return}P.eA=0;P.tB=1;P.eC=6;if(P.tq===t)return;P.tq=0;P.rq=t;P.rT=5}
@@ -1628,7 +1635,7 @@ function navP(t){const now=performance.now();if(pTo&&t.x===pTo.x&&t.y===pTo.y&&n
  const o=[],snap=(x,y)=>{const a=onC(x),b=onC(y);return[a?rc(x):x,b?rc(y):y]};
  for(const q of[[P.x,P.y],...L.slice(1,-1),[t.x,t.y]]){const s=snap(...q),l=o[o.length-1];if(l&&Math.abs(l[0]-s[0])+Math.abs(l[1]-s[1])<2)continue;o.push(s);const n=o.length;if(n>2){const a=o[n-3],b=o[n-2],c=s;if((a[0]===b[0]&&b[0]===c[0])||(a[1]===b[1]&&b[1]===c[1]))o.splice(n-2,1)}}if(o.length)o.push([t.x,t.y]);pathC=o;
  rtP.fill(0);for(let i=0;i<o.length-1&&i<RS3;i++){const a=o[i],b=o[i+1],ax=a[0]*U,az=a[1]*U,bx=b[0]*U,bz=b[1]*U,dx=bx-ax,dz=bz-az,l=Math.hypot(dx,dz)||1,w=.6,ox=-dz/l*w,oz=dx/l*w,ex=dx/l*w,ez=dz/l*w,y=.05;rtP.set([ax+ox-ex,y,az+oz-ez,ax-ox-ex,y,az-oz-ez,bx-ox+ex,y,bz-oz+ez,ax+ox-ex,y,az+oz-ez,bx-ox+ex,y,bz-oz+ez,bx+ox+ex,y,bz+oz+ez],i*18)}rtG.attributes.position.needsUpdate=true}
-function turnT(){if(P.uT||P.uG)return"";if(P.tq)return P.tq>0?"오른쪽으로 꺾어요 →":"← 왼쪽으로 꺾어요";if(P.rq&&P.rT>0)return P.rq>0?"다음 길에서 오른쪽 →":"← 다음 길에서 왼쪽";if(TCH&&P.hT&&(P.hT<0?P.cL:P.cR))return P.hT<0?"← 왼쪽으로 쭉 밀기":"오른쪽으로 쭉 밀기 →";if(pathC.length<2)return"";const pp=pathC.slice(0,-1);if(pp.length<2)return"여기서 멈춰요";const f=[Math.cos(P.ang),Math.sin(P.ang)],a=pp[0],b=pp[1],c=pp[2],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);if((dx*f[0]+dy*f[1])/(l||1)<-.5&&l>40)return TCH?"아래로 당기면 유턴 ↓":"뒤로 돌아가요";if(TCH&&!(joy&&joy.on)&&Math.hypot(P.vx,P.vy)<6&&(c||l>60))return"누르고 있으면 달려요";if(!c)return l<60?"여기서 멈춰요":`쭉 ${Math.max(10,Math.round(l*U/10)*10)}m`;return`${Math.round(l*U/10)*10||""}${l*U>=5?"m 앞 ":"지금 "}${dx*(c[1]-b[1])-dy*(c[0]-b[0])>0?"오른쪽 →":"← 왼쪽"}`}
+function turnT(){if(P.uT||P.uG)return"";if(P.tq)return P.tq>0?"오른쪽으로 꺾어요 →":"← 왼쪽으로 꺾어요";if(P.rq&&P.rT>0)return P.rq>0?"다음 길에서 오른쪽 →":"← 다음 길에서 왼쪽";if(TCH&&P.hT&&(P.hT<0?P.zL:P.zR))return P.hT<0?"← 왼쪽으로 꾹":"오른쪽으로 꾹 →";if(pathC.length<2)return"";const pp=pathC.slice(0,-1);if(pp.length<2)return"여기서 멈춰요";const f=[Math.cos(P.ang),Math.sin(P.ang)],a=pp[0],b=pp[1],c=pp[2],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);if((dx*f[0]+dy*f[1])/(l||1)<-.5&&l>40)return TCH?"아래로 당기면 유턴 ↓":"뒤로 돌아가요";if(TCH&&!(joy&&joy.on)&&Math.hypot(P.vx,P.vy)<6&&(c||l>60))return"누르고 있으면 달려요";if(!c)return l<60?"여기서 멈춰요":`쭉 ${Math.max(10,Math.round(l*U/10)*10)}m`;return`${Math.round(l*U/10)*10||""}${l*U>=5?"m 앞 ":"지금 "}${dx*(c[1]-b[1])-dy*(c[0]-b[0])>0?"오른쪽 →":"← 왼쪽"}`}
 // 룸미러(경찰이 쫓아올 때만)
 const mrt=new T.WebGLRenderTarget(512,160),mcam=new T.PerspectiveCamera(30,3.2,.3,200),oS2=new T.Scene(),oC2=new T.OrthographicCamera(0,1,1,0,-1,1),mq=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:mrt.texture,side:T.DoubleSide,depthTest:false,fog:false}));oS2.add(mq);
 let camL=0,LW=0,LH=0,PRq=Math.min(devicePixelRatio||1,2),lvl=0,fT=0,fN=0,fps=0,lastD=0,camH=null,camV=0,camO=0,camB=16,look=new T.Vector3(),bKey="",sigT=-1,px3=0,pz3=0;const bias=new T.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1);
@@ -1650,7 +1657,7 @@ function draw(tg){if(W!==LW||H!==LH)size(W,H);const now=performance.now(),dt=Mat
  let cb=0;const bs=new T.Vector3(5.6,.5,.5);CLOSED.forEach(k=>{if(cb>=60)return;const[a,b]=k.split(",").map(Number),h0=a%7>=2;setI(conM,cb++,(a+.5)*7,(b+.5)*7,h0?Math.PI/2:0,.9,bs)});conM.count=cb;conM.instanceMatrix.needsUpdate=true;
  if(Math.floor(t*3)!==sigT){sigT=Math.floor(t*3);sigUp()}
  // 나
- bikeLook();pedal(sp,dt);bike.visible=!restIn&&!(P.inv>0&&Math.floor(P.inv*12)%2);bike.position.set(x,0,z);bike.rotation.y=h;const av=dt>0?W3(P.ang-(P.la3??P.ang))/dt:0;P.la3=P.ang;const st=cl(av/2.6,-1,1);lean.rotation.z+=((carOn()?0:st*.24*cl(sp/10,0,1))-lean.rotation.z)*Math.min(1,dt*6);
+ bikeLook();pedal(sp,dt);bike.visible=!restIn&&!(P.inv>0&&Math.floor(P.inv*12)%2);bike.position.set(x,0,z);const lv3=(P.lv||0)*(P.tq||P.uT?0:1);bike.rotation.y=h-Math.atan2(lv3,Math.max(70,sp/U))*.75;const av=dt>0?W3(P.ang-(P.la3??P.ang))/dt:0;P.la3=P.ang;const st=cl(av/2.6,-1,1);lean.rotation.z+=((carOn()?0:cl(st*.24+lv3/100*.42,-.46,.46)*cl(sp/10,0,1))-lean.rotation.z)*Math.min(1,dt*6);
  // 카메라: 천천히 따라가서 흔들리지 않게
  if(camH==null||Math.hypot(px3-x,pz3-z)>40){camH=h;camV=camO=0;px3=x;pz3=z}const hT=P.hd==null?h:Math.PI/2-P.hd*HP;for(let k=0,n=Math.ceil(dt/.02)||1;k<n;k++){camV=cl(camV+(W3(hT-camH)*8.5-camV*5.8)*dt/n,-1.9,1.9);camH=W3(camH+camV*dt/n)}camO=cl((camO+(x-px3)*Math.cos(camH)-(z-pz3)*Math.sin(camH))*Math.exp(-2*dt),-2.4,2.4);px3=x;pz3=z;let bw=byOn()?18:20;if(P.hd!=null&&!P.uT){const hz=P.hd%2===0,dr=P.hd<2?1:-1,qq=hz?P.y:P.x,cc=(qq-(Math.floor(qq/B7)*B7+56))*(hz?dr:-dr)*U;camL+=(cl(-cc*.62,-3.6,3.6)-camL)*Math.min(1,dt*1.8)}while(bw>4&&!isRoad(Math.floor((x-Math.sin(camH)*(bw+.8))/7),Math.floor((z-Math.cos(camH)*(bw+.8))/7)))bw-=.4;camB+=(bw-camB)*Math.min(1,dt*(bw<camB?9:2.5));const cx3=Math.sin(camH),cz3=Math.cos(camH),bk3=camB,sk=shake>0?.12:0;const cO=camO+camL,ox3=-cO*cz3,oz3=cO*cx3;cam.position.set(x+ox3-cx3*bk3+(Math.random()-.5)*sk,4.4+camB*.31+(Math.random()-.5)*sk,z+oz3-cz3*bk3);look.set(x+ox3+cx3*9,.9,z+oz3+cz3*9);cam.lookAt(look);
  GU.bike.value.set(x,0,z);GU.bd.value.set(Math.cos(P.ang),Math.sin(P.ang));
@@ -1678,9 +1685,9 @@ return{draw,mini,ren,camDeg:()=>camH*180/Math.PI,nav:navP,info:()=>({r:ren.info.
  const say=()=>{w.style.display=G.tut<9||sheetFn||TA.on||cop||rgOut()?"none":"flex";w.hidden=false;const ta=[...$("stage").querySelectorAll("button")].find(b=>b.textContent.includes("대타"));w.style.bottom=ta&&ta.offsetParent?"176px":"130px";for(const b of bs){const k=b.dataset.nv,on=navG&&navG.k===k;b.style.borderColor=on?"#fff":"transparent";b.style.opacity=on?"1":".85";const nd=!on&&(k==="gas"?!byOn()&&G.fuel<maxFuel()*.25:k==="cafe"&&(G.tired||0)>=60);if(nd){b.style.borderColor="#ffd43b";b.style.opacity="1"}const t=on?"안내 끄기":nd?(k==="gas"?"기름 부족":"피곤해요"):NVN[k];if(b.textContent!==t)b.textContent=t}};
  $("stage").insertBefore(w,$("sheet"));setInterval(say,250);say()}
 const v3Say=()=>{$("bView").hidden=!CT||G.tut<9;const t=G.view==="3d"?"2D로 보기":"3D로 보기";if($("bView").textContent!==t)$("bView").textContent=t};
-function setV3(v){if(v==="3d"&&!CT){toast("이 지역은 아직 2D로만 볼 수 있어요",2);v=G.v2d||"top"}G.view=v;if(v!=="3d")G.v2d=v;else if(!localStorage.getItem("v3tip5")){localStorage.setItem("v3tip5","1");setTimeout(()=>toast("누르고 있으면 달려요. 살짝 밀면 옆으로, 네거리 앞에서 옆으로 쭉 밀면 꺾어요",6),3500)}load3();v3Say();save()}
+function setV3(v){if(v==="3d"&&!CT){toast("이 지역은 아직 2D로만 볼 수 있어요",2);v=G.v2d||"top"}G.view=v;if(v!=="3d")G.v2d=v;else if(!localStorage.getItem("v3tip6")){localStorage.setItem("v3tip6","1");setTimeout(()=>toast("누르고 있으면 달려요. 살짝 밀면 옆으로, 네거리 앞에서 그쪽으로 밀고 꾹 누르면 꺾어요",6),3500)}load3();v3Say();save()}
 v3Say();load3();setInterval(()=>{v3Say();if((G.view==="3d"&&!V3&&!v3try)||($("gl3").style.display==="none")===(G.view==="3d"&&!!CT))load3()},1000);
-if(CT&&G.view==="3d"&&G.tut>=9&&!localStorage.getItem("v3tip5")){localStorage.setItem("v3tip5","1");setTimeout(()=>toast("버튼을 없앴어요! 누르고 있으면 달리고, 살짝 밀면 옆으로, 네거리 앞에서 쭉 밀면 꺾어요",6),5000)}
+if(CT&&G.view==="3d"&&G.tut>=9&&!localStorage.getItem("v3tip6")){localStorage.setItem("v3tip6","1");setTimeout(()=>toast("버튼을 없앴어요! 누르고 있으면 달리고, 살짝 밀면 옆으로, 네거리 앞에서 그쪽으로 밀고 꾹 누르면 꺾어요",6),5000)}
 if(CT&&G.tut>=9&&G.done>=3&&G.view!=="3d"&&!localStorage.getItem("v3told")){localStorage.setItem("v3told","1");setTimeout(()=>toast("새 기능! 왼쪽 아래 3D로 보기를 눌러 보세요",5),9000)}
 
 
