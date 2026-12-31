@@ -1354,20 +1354,23 @@ const TCH=matchMedia("(pointer:coarse)").matches;const jF3=v=>Math.sign(v)*Math.
 // 엄지는 둥글게 움직여서 비스듬히(60도까지) 밀어도 옆으로 민 것으로 봄
 // joy.ax 처음 짚은 자리, joy.tc 넘게 민 때, joy.hL 이미 썼음(가운데로 돌아오거나, 조금 풀었다가 22픽셀 더 밀면 다시 알아들음), joy.mn 쓴 뒤 가장 덜 민 거리
 function swipe3(){const n=clockSec,dt=Math.min(.1,Math.max(0,n-(joy.nt??n)));joy.nt=n;if(joy.ax==null){joy.ax=joy.ox;joy.ay=joy.oy||0}
- const d=joy.px-joy.ax,v=Math.abs((joy.py||0)-joy.ay),t=Math.sign(d),A0=Math.abs(d),A=A0>=24&&v<=A0*1.7?Math.hypot(d,v):A0>=24&&v>A0*1.7?Math.min(39,A0):A0,pn=P.tB?P.tq||P.rq:0,use=()=>{joy.hL=1;joy.mn=A;joy.tc=null};
+ const d=joy.px-joy.ax,v=Math.abs((joy.py||0)-joy.ay),t=Math.sign(d),A0=Math.abs(d),A=A0>=24&&v<=A0*1.7?Math.hypot(d,v):A0>=24&&v>A0*1.7?Math.min(39,A0):A0,pn=P.tB?P.tq||P.rq:0,use=()=>{if(joy.hx==null)joy.hx=joy.ax;joy.hs=t;joy.hL=1;joy.mn=A;joy.tc=null};
  if(pn&&t===-pn&&A>=42){turnB(t);use();snd("tap");return}
+ // 민 손가락을 처음 자리(joy.hx)로 되돌리는 것은 반대로 민 것으로 보지 않음. 처음 자리를 14 넘게 지나야 반대로 꺾기
+ if(joy.hx!=null&&!pn){joy.hx+=(joy.ax-joy.hx)*Math.min(1,dt*.15);if(t===-joy.hs){const w=(joy.px-joy.hx)*t;if(w<14){joy.tc=null;joy.hz=w>-14?(joy.hz||0)+dt:0;if(joy.hz>.3){joy.ax=joy.hx;joy.hx=null;joy.hz=joy.hL=0}return}joy.hx=null;joy.hL=0}}
+ if(joy.hL&&!pn){const dy=(joy.py||0)-joy.ay,L=Math.hypot(d,dy);if(L>20){const f=Math.min(1-20/L,dt*2.5);joy.ax+=d*f;joy.ay+=dy*f}}
  if(A<25)joy.hL=0;
  if(A<40){joy.tc=null;if(joy.hL)joy.mn=Math.min(joy.mn,A);else if(A0<24||A<40){joy.ax+=d*Math.min(1,dt*.5);if(A0<24&&v<45)joy.ay+=((joy.py||0)-joy.ay)*Math.min(1,dt*.5)}return}
  if(joy.hL){joy.mn=Math.min(joy.mn,A);if(pn||A-joy.mn<22)return;joy.hL=0;joy.tc=null}
  if(joy.tc==null||joy.td!==t){joy.tc=n;joy.td=t}
- const z=t<0?P.zL:P.zR,nr=(t<0?P.dL:P.dR)<T*2;if(!pn&&z&&n-joy.tc>=(A>=75?.18:nr?.26:.3)){turnB(t);if(P.off!=null)P.off=Math.max(6,P.off);use();snd("tap");return}
+ const z=(t<0?P.zL:P.zR)&&P.gS!==t,nr=(t<0?P.dL:P.dR)<T*2;if(!pn&&z&&n-joy.tc>=(A>=75?.18:nr?.26:.3)){turnB(t);if(P.off!=null)P.off=Math.max(6,P.off);use();snd("tap");return}
  if(!z&&n-joy.tc>.55)use()}
 function steer3(x,y,dt){if(!TA.on&&joy&&joy.on&&joy.px!=null&&Math.abs(joy.dx)<.6){joy.ox+=(joy.px-joy.ox)*Math.min(1,dt*.9);if(joy.py<joy.oy)joy.oy+=(joy.py-joy.oy)*Math.min(1,dt*3);joy.dx=jF3(joy.px-joy.ox)}P.ang=W3(P.ang);const j=TA.on?TA.g:joy&&joy.on,sp=Math.hypot(P.vx,P.vy),gas0=TA.on?+!!TA.g:j||y<0||x?1:0;
- if(P.hd==null)P.hd=((Math.round(P.ang/HP)%4)+4)%4;
+ const tj0=!TA.on&&joy&&joy.px!=null&&!(y<0);if(P.hd==null)P.hd=((Math.round(P.ang/HP)%4)+4)%4;
  if(!TA.on&&joy&&joy.on&&joy.px!=null&&!P.uT)swipe3();
  // 유턴 단추: 한 번 누르면 저절로 멈추고 돌아서 반대 차선으로
- if(keys.u)P.uG=1;if(P.uG&&!P.uT){P.uW=(P.uW||0)+dt;P.v=Math.max(0,P.v-P.v*6*dt-160*dt);if(sp<26||P.uW>1.2){P.uG=P.uW=0;P.tq=0;P.hd=(P.hd+2)%4;P.off=28;P.uT=1}else return[0,0]}
- const tj=!TA.on&&joy&&joy.on&&joy.px!=null,dn=tj?(joy.py||0)-(joy.ay??joy.oy):0;if(tj?dn>=50&&Math.abs(joy.px-(joy.ax??joy.ox))<dn*.5:y>.65&&Math.abs(x)<.6){P.v=Math.max(0,P.v-P.v*4*dt-90*dt);P.uH=sp<14?(P.uH||0)+dt:0;if(P.uH>.2&&!P.uL){P.uL=1;P.uH=0;P.tq=0;P.hd=(P.hd+2)%4;P.off=28;P.uT=1}if(!P.uT)return[0,0]}else{P.uH=0;P.uL=0}
+ if(keys.u)P.uG=1;if(P.uG&&!P.uT){P.uW=(P.uW||0)+dt;P.v=Math.max(0,P.v-P.v*6*dt-160*dt);if(sp<26||P.uW>1.2){P.uG=P.uW=0;P.tq=P.rq=P.tB=0;P.jx=null;P.hd=(P.hd+2)%4;P.off=28;P.uT=1}else return[0,0]}
+ const tj=!TA.on&&joy&&joy.on&&joy.px!=null,dn=tj?(joy.py||0)-(joy.ay??joy.oy):0;if(tj?dn>=50&&Math.abs(joy.px-(joy.ax??joy.ox))<dn*.5:y>.65&&Math.abs(x)<.6){P.v=Math.max(0,P.v-P.v*4*dt-90*dt);P.uH=sp<14?(P.uH||0)+dt:0;if(P.uH>.2&&!P.uL){P.uL=1;P.uH=0;P.tq=P.rq=P.tB=0;P.jx=null;P.hd=(P.hd+2)%4;P.off=28;P.uT=1}if(!P.uT)return[0,0]}else{P.uH=0;P.uL=0}
  if(P.uT){const d=W3(P.hd*HP-P.ang);if(Math.abs(d)<.08){P.ang=P.hd*HP;P.uT=null}else{P.ang+=Math.sign(d)*Math.min(Math.abs(d),3.6*dt);P.v=0}return[0,0]}
  // 길과 어긋나 있으면(순간이동 등) 길 방향으로 다시 잡기
  {const z=P.hd%2===0?P.y:P.x,e=z-Math.floor((z+28)/B7)*B7;if(e>T*2+28){P.hd=[0,1,2,3].filter(h=>h%2!==P.hd%2).sort((a,b)=>Math.abs(W3(a*HP-P.ang))-Math.abs(W3(b*HP-P.ang)))[0];P.tq=0;P.off=28}}
@@ -1375,6 +1378,8 @@ function steer3(x,y,dt){if(!TA.on&&joy&&joy.on&&joy.px!=null&&Math.abs(joy.dx)<.
  let h=P.hd%2===0,dir=P.hd<2?1:-1,rs=h?dir:-dir,p=h?P.x:P.y,q=h?P.y:P.x,base=Math.floor((q+28)/B7),cen=base*B7+T;
  // 앞 교차로 찾기
  const near=nh=>{const nr=nh%2===0?(nh<2?1:-1):(nh<2?-1:1),at=k=>k*B7+T+nr*T*.5;const late=nh===(P.hd+1)%4?40:14;let k=Math.floor(p/B7);if((at(k)-p)*dir<-late)k+=dir;return[k,(at(k)-p)*dir]},iv=k=>h?[k,base]:[base,k];
+ // 방금 꺾은 네거리(P.jx)를 벗어나기 전에는 그 네거리에서 또 꺾지 않음
+ if(P.jx&&Math.hypot(P.x-(P.jx[0]*B7+T),P.y-(P.jx[1]*B7+T))>T*2)P.jx=null;const jn=k=>{const a=iv(k);return!(P.jx&&a[0]===P.jx[0]&&a[1]===P.jx[1])};
  // 공사로 두 차선이 다 막힌 앞길(다음 네거리 전): wl = 막힌 곳까지 거리. 그 너머 네거리는 못 가니 꺾기에서 뺌
  let wl=1e9;{const f0=Math.floor(p/T),bk2=f=>[0,1].every(o=>{const x=h?f:base*7+o,y=h?base*7+o:f;return!isRoad(x,y)||CLOSED.has(x+","+y)});if(f0%7>1)for(let i=1;i<6;i++){const f=f0+dir*i;if((f+7)%7<2)break;if(bk2(f)){wl=dir>0?f*T-p:p-(f+1)*T;break}}}P.wl=wl;
  // 꺾기와 유턴은 직접. 안내선이 꺾이는 쪽(P.hT)은 글씨로만 알려 줌
@@ -1382,9 +1387,10 @@ function steer3(x,y,dt){if(!TA.on&&joy&&joy.on&&joy.px!=null&&Math.abs(joy.dx)<.
  if(ez&&!P.tB&&!P.tq){const L=V3.path().slice(0,-1),a=L[0],b=L[1],c=L[2];if(b){const w=W3(Math.atan2(b[1]-a[1],b[0]-a[0])-P.hd*HP),l=Math.abs(b[0]-P.x)+Math.abs(b[1]-P.y);let t=0,g=b;if(Math.abs(w)>2.4&&l>90)P.hU=1;
   if(Math.abs(w)<.7){if(c&&l<T*4.4){const d=W3(Math.atan2(c[1]-b[1],c[0]-b[0])-P.hd*HP);if(Math.abs(d)>.9&&Math.abs(d)<2.3)t=Math.sign(d)}}else if(Math.abs(w)<2.3&&l>60){t=Math.sign(w);g=a}
   P.hT=t}}
- if(P.rq){const t=P.rq,[k,D]=near((P.hd+t+4)%4);if(D<T*3.6&&D<wl&&out3(...iv(k),(P.hd+t+4)%4)){P.tq=t;P.tk=k;P.tA=0}}
+ if(P.rq){const t=P.rq,[k,D]=near((P.hd+t+4)%4);if(D<T*3.6&&D<wl&&jn(k)&&out3(...iv(k),(P.hd+t+4)%4)){P.tq=t;P.tk=k;P.tA=0}}
  // 꺾을 수 있는 네거리가 다가왔는지(P.zL, P.zR: 꾹 누르기를 알아듣는 거리)
- {const o=t=>{const n=(P.hd+t+4)%4,[k,D]=near(n);return D<T*6.5&&D<wl&&out3(...iv(k),n)};P.cL=o(-1);P.cR=o(1);const zn=t=>near((P.hd+t+4)%4)[1]<Math.max(T*3.6,sp*1.6);P.dL=near((P.hd+3)%4)[1];P.dR=near((P.hd+1)%4)[1];P.zL=P.cL&&zn(-1);P.zR=P.cR&&zn(1)}
+ {const o=t=>{const n=(P.hd+t+4)%4,[k,D]=near(n);return D<T*6.5&&D<wl&&jn(k)&&out3(...iv(k),n)};P.cL=o(-1);P.cR=o(1);const zn=t=>near((P.hd+t+4)%4)[1]<Math.max(T*3.6,sp*1.6);P.dL=near((P.hd+3)%4)[1];P.dR=near((P.hd+1)%4)[1];P.zL=P.cL&&zn(-1);P.zR=P.cR&&zn(1);P.gS=0;const m=targets().filter(z=>z.o||z.nv).pop();if(m){const f=((h?m.x:m.y)-p)*dir,l=((h?m.y:m.x)-cen)*rs;if(f>-12&&f<T*4&&Math.abs(l)>12&&Math.abs(l)<T*2.6&&f<Math.min(P.dL,P.dR)+T*.5)P.gS=Math.sign(l)}}
+ if(tj0&&sp<10&&!(joy&&joy.on)&&(P.tq||P.rq)&&!P.tA)P.tq=P.rq=P.tB=0;
  if(P.tq||P.rq){const[k,D]=near((P.hd+(P.tq||P.rq)+4)%4);if(D>wl)P.tq=P.rq=P.tB=0;else if(P.tq&&k!==P.tk)P.tq=P.rq=0}
  // 막다른 앞길이면 갈 수 있는 쪽으로
  let fk=Math.floor(p/B7);{const e=dir>0?fk*B7+T*2:fk*B7;if((e-p)*dir<0)fk+=dir}const ahead=out3(...iv(fk),P.hd),toF=(fk*B7+T-p)*dir;
@@ -1392,7 +1398,7 @@ function steer3(x,y,dt){if(!TA.on&&joy&&joy.on&&joy.px!=null&&Math.abs(joy.dx)<.
  if(wl<T*.8&&gas0&&!P.tq&&!targets().some(z=>(z.o||z.nv)&&Math.hypot(z.x-P.x,z.y-P.y)<70)){P.hd=(P.hd+2)%4;P.off=28;P.uT=1;return[0,0]}
  const slip=gripF(),tr=(4+.6*G.lv.turn)*(bk().turn||1);let gas=gas0,D=1e9;P.tD=1e9;
  if(P.tq){const nh=(P.hd+P.tq+4)%4;D=P.tD=near(nh)[1];const vT=(slip<5?70:105)*(1+.15*((bk().turn||1)-1)),lim=vT+Math.max(0,D-26)*.9;if(sp>lim){P.v+=(lim-P.v)*Math.min(1,dt*7);gas=Math.min(gas,lim/maxV())}
-  if(D<Math.max(10,Math.min(P.tq>0?30:50,sp/tr*.62+sp/slip*.7))){P.hd=nh;P.tq=0;P.rq=0;P.tB=0;P.eA=0;P.eS=null;P.tw=big?sx:0;P.st3=0;P.off=P.off>28?P.off:28;h=P.hd%2===0;dir=P.hd<2?1:-1;rs=h?dir:-dir;p=h?P.x:P.y;q=h?P.y:P.x;base=Math.floor((q+28)/B7);cen=base*B7+T}}
+  if(D<Math.max(10,Math.min(P.tq>0?30:50,sp/tr*.62+sp/slip*.7))){P.jx=iv(near(nh)[0]);P.hd=nh;P.tq=0;P.rq=0;P.tB=0;P.eA=0;P.eS=null;P.tw=big?sx:0;P.st3=0;P.off=P.off>28?P.off:28;h=P.hd%2===0;dir=P.hd<2?1:-1;rs=h?dir:-dir;p=h?P.x:P.y;q=h?P.y:P.x;base=Math.floor((q+28)/B7);cen=base*B7+T}}
  // 달릴 자리: 미는 세기만큼 천천히 옮겨 가고 놓으면 그대로, 도착지가 가까우면 그쪽으로
  const s=P.tw||P.tq?0:P.st3;const cur=(q-cen)*rs,mv=Math.sign(s)*Math.abs(s)**1.7*72;if(P.off==null)P.off=28;if(Math.abs(s)>.04)P.off=Math.max(cur-7,Math.min(cur+7,P.off+mv*dt));P.off=Math.max(-43,Math.min(43,P.off));let off=P.off,auto=0;
  if(!carOn()&&!P.tq)for(const c of cars){if(c.axis!==(h?"h":"v"))continue;const f=((h?c.x:c.y)-p)*dir;if(f<-24||f>130)continue;const l=((h?c.y:c.x)-cen)*rs,g=off-l;if(Math.abs(g)<15&&Math.abs(g)>4&&Math.abs(cur-l)>4)off=Math.max(-43,Math.min(43,l+Math.sign(g)*15))}
@@ -1707,7 +1713,7 @@ function navP(t){const now=performance.now();if(pTo&&t.x===pTo.x&&t.y===pTo.y&&n
  const o=[],snap=(x,y)=>{const a=onC(x),b=onC(y);return[a?rc(x):x,b?rc(y):y]};
  for(const q of[[P.x,P.y],...L.slice(1,-1),[t.x,t.y]]){const s=snap(...q),l=o[o.length-1];if(l&&Math.abs(l[0]-s[0])+Math.abs(l[1]-s[1])<2)continue;o.push(s);const n=o.length;if(n>2){const a=o[n-3],b=o[n-2],c=s;if((a[0]===b[0]&&b[0]===c[0])||(a[1]===b[1]&&b[1]===c[1]))o.splice(n-2,1)}}if(o.length)o.push([t.x,t.y]);pathC=o;
  rtP.fill(0);for(let i=0;i<o.length-1&&i<RS3;i++){const a=o[i],b=o[i+1],ax=a[0]*U,az=a[1]*U,bx=b[0]*U,bz=b[1]*U,dx=bx-ax,dz=bz-az,l=Math.hypot(dx,dz)||1,w=.6,ox=-dz/l*w,oz=dx/l*w,ex=dx/l*w,ez=dz/l*w,y=.05;rtP.set([ax+ox-ex,y,az+oz-ez,ax-ox-ex,y,az-oz-ez,bx-ox+ex,y,bz-oz+ez,ax+ox-ex,y,az+oz-ez,bx-ox+ex,y,bz-oz+ez,bx+ox+ex,y,bz+oz+ez],i*18)}rtG.attributes.position.needsUpdate=true}
-function turnT(){if(P.uT||P.uG)return"";if(P.wl<56*4&&!P.tq)return TCH?"공사로 막힌 길 · 아래로 당기면 유턴 ↓":"공사로 막힌 길이에요. 돌아가요";if(P.tq&&P.tA)return P.tq>0?"길 끝이라 오른쪽 →":"← 길 끝이라 왼쪽";if(P.tq)return P.tq>0?"오른쪽으로 꺾어요 →":"← 왼쪽으로 꺾어요";if(P.rq&&P.rT>0)return P.rq>0?"다음 길에서 오른쪽 →":"← 다음 길에서 왼쪽";if(P.hT&&(P.hT<0?P.zL:P.zR))return P.hT<0?"← 왼쪽으로 꾹":"오른쪽으로 꾹 →";if(pathC.length<2)return"";const pp=pathC.slice(0,-1);if(pp.length<2)return"여기서 멈춰요";const f=[Math.cos(P.ang),Math.sin(P.ang)],a=pp[0],b=pp[1],c=pp[2],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);if((dx*f[0]+dy*f[1])/(l||1)<-.5&&l>40)return TCH?"아래로 당기면 유턴 ↓":"뒤로 돌아가요";if(TCH&&!(joy&&joy.on)&&Math.hypot(P.vx,P.vy)<6&&(c||l>60))return"누르고 있으면 달려요";if(!c)return l<60?"여기서 멈춰요":`쭉 ${Math.max(10,Math.round(l*U/10)*10)}m`;return`${Math.round(l*U/10)*10||""}${l*U>=5?"m 앞 ":"지금 "}${dx*(c[1]-b[1])-dy*(c[0]-b[0])>0?"오른쪽 →":"← 왼쪽"}`}
+function turnT(){if(P.uT||P.uG)return"";if(P.wl<56*4&&!P.tq)return TCH?"공사로 막힌 길 · 아래로 당기면 유턴 ↓":"공사로 막힌 길이에요. 돌아가요";if(P.tq&&P.tA)return P.tq>0?"길 끝이라 오른쪽 →":"← 길 끝이라 왼쪽";if(P.tq)return P.tq>0?"오른쪽으로 꺾어요 →":"← 왼쪽으로 꺾어요";if(P.rq&&P.rT>0)return P.rq>0?"다음 길에서 오른쪽 →":"← 다음 길에서 왼쪽";if(P.hT&&(P.hT<0?P.zL:P.zR))return P.hT<0?"← 왼쪽으로 밀어요":"오른쪽으로 밀어요 →";if(pathC.length<2)return"";const pp=pathC.slice(0,-1);if(pp.length<2)return"여기서 멈춰요";const f=[Math.cos(P.ang),Math.sin(P.ang)],a=pp[0],b=pp[1],c=pp[2],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);if((dx*f[0]+dy*f[1])/(l||1)<-.5&&l>40)return TCH?"아래로 당기면 유턴 ↓":"뒤로 돌아가요";if(TCH&&!(joy&&joy.on)&&Math.hypot(P.vx,P.vy)<6&&(c||l>60))return"누르고 있으면 달려요";if(!c)return l<60?"여기서 멈춰요":`쭉 ${Math.max(10,Math.round(l*U/10)*10)}m`;return`${Math.round(l*U/10)*10||""}${l*U>=5?"m 앞 ":"지금 "}${dx*(c[1]-b[1])-dy*(c[0]-b[0])>0?"오른쪽 →":"← 왼쪽"}`}
 // 룸미러(경찰이 쫓아올 때만)
 const mrt=new T.WebGLRenderTarget(512,160),mcam=new T.PerspectiveCamera(30,3.2,.3,200),oS2=new T.Scene(),oC2=new T.OrthographicCamera(0,1,1,0,-1,1),mq=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:mrt.texture,side:T.DoubleSide,depthTest:false,fog:false}));oS2.add(mq);
 let camT=0,camL=0,LW=0,LH=0,PRq=Math.min(devicePixelRatio||1,2),lvl=0,fT=0,fN=0,fps=0,lastD=0,camH=null,camV=0,camO=0,camB=16,look=new T.Vector3(),bKey="",sigT=-1,px3=0,pz3=0;const bias=new T.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1);
