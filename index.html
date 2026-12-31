@@ -676,10 +676,10 @@ function update(dt){if(comboT>0){comboT-=dt;if(comboT<=0&&combo>=3)toast(`${comb
  avail.forEach(o=>o.exp-=dt);avail=avail.filter(o=>o.exp>0);
  const sp=Math.hypot(P.vx,P.vy);let near=null;
  for(const o of orders){o.t-=dt;if(o.st==="carry")o.temp=Math.max(0,o.temp-dt*2.4*(G.storm&&G.rain?1.4:1)*(1-.12*G.lv.insul)*(o.ice?(heatOn()?2.6:1.8):1));
-  const tg=o.st==="pickup"?o.r:o.h;if(Math.hypot(P.x-tg.x,P.y-tg.y)<(TA.on?46:D3()?(G.ez!==0?62:46):34)&&sp<70)near=o}
+  const tg=o.st==="pickup"?o.r:o.h;if(Math.hypot(P.x-tg.x,P.y-tg.y)<(D3()||TA.on?46:34)&&sp<70)near=o}
  if(near){P.wait+=dt;if(P.wait>.6){P.wait=0;if(near.st==="pickup"){const r0=near.r;let half=null;orders.forEach(x=>{if(x.st==="pickup"&&x.r===r0){if(x.r2){x.r=x.r2;x.r2=null;half=x}else{x.st="carry";x.temp=100;if(x.sp==="rival")rvGo(x)}}});snd("pick");toast(half?`첫 가게 OK! 이제 ${roJ(half.r.name)}`:`${near.food} 받았어요! 집으로`);if(G.tut<3)G.tut=3}else (TA.on?taDeliver:deliver)(near)}}else P.wait=0;
  // 주유
- const gs=GAS.find(g=>Math.hypot(P.x-g.x,P.y-g.y)<(D3()?52:38));if(gs&&sp<50&&G.fuel<maxFuel()&&G.coin>0){const add=Math.min(maxFuel()-G.fuel,30*dt);G.fuel+=add;G.gasAcc=(G.gasAcc||0)+add/5;if(G.gasAcc>=1){const k=Math.floor(G.gasAcc);spend(k,"fuel","기름");G.gasAcc-=k}toast("주유 중…",.3)}
+ const gs=GAS.find(g=>Math.hypot(P.x-g.x,P.y-g.y)<38);if(gs&&sp<50&&G.fuel<maxFuel()&&G.coin>0){const add=Math.min(maxFuel()-G.fuel,30*dt);G.fuel+=add;G.gasAcc=(G.gasAcc||0)+add/5;if(G.gasAcc>=1){const k=Math.floor(G.gasAcc);spend(k,"fuel","기름");G.gasAcc-=k}toast("주유 중…",.3)}
  {const was=restIn;restIn=null;const rc=sp<20?CAFE.find(c=>Math.hypot(P.x-c.x,P.y-c.y)<44):null;if(rc)restIn=rc;if(restIn&&!was){snd("tap");P.v=0;P.vx=0;P.vy=0;restFull=(G.tired||0)<=0}if(restIn&&!restFull&&(G.tired||0)<=0){restFull=true;snd("win");toast("체력이 다 찼어요! 움직이면 나가요",2)}}
  if((G.tired||0)>0&&sp<20&&CAFE.some(c=>Math.hypot(P.x-c.x,P.y-c.y)<44)){if(G.coin<1)toast("쉼터 이용료가 없어요. 배달로 조금 벌어 와요",.3);else{const d=Math.min(G.tired,12*dt);G.tired-=d;G.restAcc=(G.restAcc||0)+d/4;if(G.restAcc>=1){const k=Math.floor(G.restAcc);spend(k,"rest","쉼터 이용료");G.restAcc-=k}riderAcc+=riderRate()*dt;toast((G.co.riders?"쉼터 안에서 쉬는 중… 라이더가 두 배로 벌어요":"쉼터 안에서 쉬는 중… 체력 4칸에 1코인")+" · 움직이면 나가요",.3)}}
  if(navG&&Math.hypot(P.x-navG.x,P.y-navG.y)<44){const k=navG.k;navG=null;toast(k==="hq"?"본사 도착! 정비를 눌러요":k==="gas"?"주유소 도착! 멈춰 있으면 기름이 차요":"쉼터 도착! 멈춰 있으면 체력이 차요",2.5)}
@@ -1335,8 +1335,9 @@ function swipe3(){const n=clockSec,dt=Math.min(.1,Math.max(0,n-(joy.nt??n)));joy
  if(v>A*1.2)return 0;
  const z=t<0?P.zL:P.zR;if(!pn&&n-joy.tc>=.35&&z){turnB(t);if(P.off!=null)P.off=Math.max(6,P.off);joy.hL=1;P.mT=0;snd("tap");return 1}
  if(!z&&n-joy.tc>.55)joy.hL=1;return 0}
-function steer3(x,y,dt){if(!TA.on&&joy&&joy.on&&joy.px!=null&&Math.abs(joy.dx)<.6){joy.ox+=(joy.px-joy.ox)*Math.min(1,dt*.9);if(joy.py<joy.oy)joy.oy+=(joy.py-joy.oy)*Math.min(1,dt*3);joy.dx=jF3(joy.px-joy.ox)}P.ang=W3(P.ang);const sp=Math.hypot(P.vx,P.vy),j=TA.on?TA.g:!!(joy&&joy.on),gas0=TA.on?+!!TA.g:j||y<0||x?1:0;
+function steer3(x,y,dt){if(!TA.on&&joy&&joy.on&&joy.px!=null&&Math.abs(joy.dx)<.6){joy.ox+=(joy.px-joy.ox)*Math.min(1,dt*.9);if(joy.py<joy.oy)joy.oy+=(joy.py-joy.oy)*Math.min(1,dt*3);joy.dx=jF3(joy.px-joy.ox)}P.ang=W3(P.ang);const j=TA.on?TA.g:joy&&joy.on,sp=Math.hypot(P.vx,P.vy),gas0=TA.on?+!!TA.g:j||y<0||x?1:0;
  if(P.hd==null)P.hd=((Math.round(P.ang/HP)%4)+4)%4;
+ if(!TA.on&&joy&&joy.on&&joy.px!=null&&!P.uT)swipe3();
  // 유턴 단추: 한 번 누르면 저절로 멈추고 돌아서 반대 차선으로
  if(keys.u)P.uG=1;if(P.uG&&!P.uT){P.uW=(P.uW||0)+dt;P.v=Math.max(0,P.v-P.v*6*dt-160*dt);if(sp<26||P.uW>1.2){P.uG=P.uW=0;P.tq=0;P.hd=(P.hd+2)%4;P.off=28;P.uT=1}else return[0,0]}
  if(y>.65&&Math.abs(x)<.6){P.v=Math.max(0,P.v-P.v*4*dt-90*dt);P.uH=sp<14?(P.uH||0)+dt:0;if(P.uH>.2&&!P.uL){P.uL=1;P.uH=0;P.tq=0;P.hd=(P.hd+2)%4;P.off=28;P.uT=1}if(!P.uT)return[0,0]}else{P.uH=0;P.uL=0}
@@ -1347,18 +1348,13 @@ function steer3(x,y,dt){if(!TA.on&&joy&&joy.on&&joy.px!=null&&Math.abs(joy.dx)<.
  let h=P.hd%2===0,dir=P.hd<2?1:-1,rs=h?dir:-dir,p=h?P.x:P.y,q=h?P.y:P.x,base=Math.floor((q+28)/B7),cen=base*B7+T;
  // 앞 교차로 찾기
  const near=nh=>{const nr=nh%2===0?(nh<2?1:-1):(nh<2?-1:1),at=k=>k*B7+T+nr*T*.5;const late=nh===(P.hd+1)%4?40:14;let k=Math.floor(p/B7);if((at(k)-p)*dir<-late)k+=dir;return[k,(at(k)-p)*dir]},iv=k=>h?[k,base]:[base,k];
- // 쉬운 조종(G.ez!==0): 꺾기와 유턴은 직접. 안내선이 꺾이는 쪽(P.hT)과 뒤쪽(P.hU)을 단추 색으로만 알려 줌
- const ez=!TA.on&&V3&&(navG||orders.length)&&(joy&&joy.on||y<0);if(!P.tB&&!P.tq&&P.eA){P.eA=0;P.rq=0}P.eC=Math.max(0,(P.eC||0)-dt);P.eT=Math.max(0,(P.eT||0)-dt);P.hT=0;P.hU=0;
- if(ez&&!P.tB&&!P.tq&&!P.eT){const L=V3.path().slice(0,-1);if(L.length>2&&Math.hypot(L[1][0]-L[0][0],L[1][1]-L[0][1])<130&&Math.abs(W3(Math.atan2(L[1][1]-L[0][1],L[1][0]-L[0][0])-P.hd*HP))>.7)L.shift();const a=L[0],b=L[1],c=L[2];if(b){const w=W3(Math.atan2(b[1]-a[1],b[0]-a[0])-P.hd*HP),l=Math.abs(b[0]-P.x)+Math.abs(b[1]-P.y);let t=0,g=b;
-  if(Math.abs(w)>2.4&&l>90){P.eB=(P.eB||0)+dt;if(P.eB>.9)P.hU=1}else P.eB=0;
+ // 꺾기와 유턴은 직접. 안내선이 꺾이는 쪽(P.hT)은 글씨로만 알려 줌
+ P.hT=0;P.hU=0;const ez=!TA.on&&!cop&&V3&&(navG||orders.length)&&(joy&&joy.on||y<0);
+ if(ez&&!P.tB&&!P.tq){const L=V3.path().slice(0,-1),a=L[0],b=L[1],c=L[2];if(b){const w=W3(Math.atan2(b[1]-a[1],b[0]-a[0])-P.hd*HP),l=Math.abs(b[0]-P.x)+Math.abs(b[1]-P.y);let t=0,g=b;if(Math.abs(w)>2.4&&l>90)P.hU=1;
   if(Math.abs(w)<.7){if(c&&l<T*4.4){const d=W3(Math.atan2(c[1]-b[1],c[0]-b[0])-P.hd*HP);if(Math.abs(d)>.9&&Math.abs(d)<2.3)t=Math.sign(d)}}else if(Math.abs(w)<2.3&&l>60){t=Math.sign(w);g=a}
   P.hT=t}}
- // 쉼터, 주유소, 본사 안내가 끝난 자리에서도 잠깐 섬
- if(P.gN&&!navG&&!TA.on&&Math.hypot(P.x-P.gN.x,P.y-P.gN.y)<60)P.gB=1.5;P.gN=navG;if((P.gB=Math.max(0,(P.gB||0)-dt))>0&&!TA.on){P.v=Math.max(0,P.v-P.v*6*dt-200*dt);return[0,0]}
- // 도착지에서는 누르고 있어도 섬(지나쳐서 유턴만 되풀이하던 것)
- if(ez&&!navG&&!P.tB){const o=orders.find(o=>oN(o)===1),g=o&&(o.st==="pickup"?o.r:o.h);if(g&&Math.hypot(P.x-g.x,P.y-g.y)<61){P.v=Math.max(0,P.v-P.v*4*dt-120*dt);return[0,0]}}
  if(P.rq){const t=P.rq,[k,D]=near((P.hd+t+4)%4);if(D<T*3.6&&out3(...iv(k),(P.hd+t+4)%4)){P.tq=t;P.tk=k;P.tA=0}}
- // 꺾을 수 있는 네거리가 다가오면 화면에 단추가 뜸
+ // 꺾을 수 있는 네거리가 다가왔는지(P.zL, P.zR: 꾹 누르기를 알아듣는 거리)
  {const o=t=>{const n=(P.hd+t+4)%4,[k,D]=near(n);return D<T*6.5&&out3(...iv(k),n)};P.cL=o(-1);P.cR=o(1);const zn=t=>near((P.hd+t+4)%4)[1]<Math.max(T*3.6,sp*1.6);P.zL=P.cL&&zn(-1);P.zR=P.cR&&zn(1)}
  if(P.tq){const[k]=near((P.hd+P.tq+4)%4);if(k!==P.tk)P.tq=P.rq=0}
  // 막다른 앞길이면 갈 수 있는 쪽으로
@@ -1366,18 +1362,14 @@ function steer3(x,y,dt){if(!TA.on&&joy&&joy.on&&joy.px!=null&&Math.abs(joy.dx)<.
  if(!P.tq&&!ahead&&toF<T*3){const c=[1,-1].filter(t=>out3(...iv(fk),(P.hd+t+4)%4)),L=V3&&V3.path();let t=c[0];if(c.length>1&&L&&L.length>2){const w=Math.atan2(L[2][1]-L[1][1],L[2][0]-L[1][0]);t=c.sort((a,b)=>Math.abs(W3(w-(P.hd+a)*HP))-Math.abs(W3(w-(P.hd+b)*HP)))[0]}if(t){P.tq=t;P.tA=1;P.tk=near((P.hd+t+4)%4)[0]}else if(toF<T*.8&&gas0){P.hd=(P.hd+2)%4;P.off=28;P.uT=1;return[0,0]}}
  const slip=gripF(),tr=(4+.6*G.lv.turn)*(bk().turn||1);let gas=gas0,D=1e9;
  if(P.tq){const nh=(P.hd+P.tq+4)%4;D=near(nh)[1];const vT=(slip<5?70:105)*(1+.15*((bk().turn||1)-1)),lim=vT+Math.max(0,D-26)*.9;if(sp>lim){P.v+=(lim-P.v)*Math.min(1,dt*7);gas=Math.min(gas,lim/maxV())}
-  if(D<Math.max(10,Math.min(P.tq>0?30:50,sp/tr*.62+sp/slip*.7))){P.hd=nh;P.tq=0;P.rq=0;P.tB=0;P.eA=0;P.eS=null;P.eT=1;P.tw=big?sx:0;P.st3=0;P.off=P.off>28?P.off:28;h=P.hd%2===0;dir=P.hd<2?1:-1;rs=h?dir:-dir;p=h?P.x:P.y;q=h?P.y:P.x;base=Math.floor((q+28)/B7);cen=base*B7+T}}
+  if(D<Math.max(10,Math.min(P.tq>0?30:50,sp/tr*.62+sp/slip*.7))){P.hd=nh;P.tq=0;P.rq=0;P.tB=0;P.eA=0;P.eS=null;P.tw=big?sx:0;P.st3=0;P.off=P.off>28?P.off:28;h=P.hd%2===0;dir=P.hd<2?1:-1;rs=h?dir:-dir;p=h?P.x:P.y;q=h?P.y:P.x;base=Math.floor((q+28)/B7);cen=base*B7+T}}
  // 달릴 자리: 미는 세기만큼 천천히 옮겨 가고 놓으면 그대로, 도착지가 가까우면 그쪽으로
- // 손가락(마우스)은 움직인 만큼 바로 옆으로, 자판은 누르는 동안 옆으로
- const jt=!TA.on&&joy&&joy.on&&joy.px!=null;P.mT=Math.max(0,(P.mT||0)-dt);if(jt){const d=joy.lp==null?0:joy.px-joy.lp;joy.lp=joy.px;if(P.off==null)P.off=28;if(!swipe3()&&Math.abs(d)>.4&&!P.tq&&!P.uT){P.off=Math.max(-43,Math.min(43,P.off+d*1.1));P.mT=1.2}}
- const s=jt||P.tw||P.tq?0:P.st3;if(Math.abs(s)>.12)P.mT=1.2;const cur=(q-cen)*rs,mv=Math.sign(s)*Math.abs(s)**1.7*72;if(P.off==null)P.off=28;if(Math.abs(s)>.04)P.off=Math.max(cur-7,Math.min(cur+7,P.off+mv*dt));P.off=Math.max(-43,Math.min(43,P.off));let off=P.off,auto=0;
- if(!carOn()&&!P.tq&&!P.mT)for(const c of cars){if(c.axis!==(h?"h":"v"))continue;const f=((h?c.x:c.y)-p)*dir;if(f<-24||f>130)continue;const l=((h?c.y:c.x)-cen)*rs,g=off-l;if(Math.abs(g)<15&&Math.abs(g)>4&&Math.abs(cur-l)>4)off=Math.max(-43,Math.min(43,l+Math.sign(g)*15))}
-const tO=ez&&!navG&&orders.length?orders.find(o=>oN(o)===1):null,nO=ez&&navG?{st:"nav",h:navG}:null;
- if(Math.abs(s)<.12&&!P.tq&&!P.mT)for(const z of nO?[nO,...orders]:orders){const g=z.st==="pickup"?z.r:z.h,f=((h?g.x:g.y)-p)*dir,l=((h?g.y:g.x)-cen)*rs;if(f>-30&&f<(l>0?150:110)&&Math.abs(l)<T*2.6&&(z===tO||z===nO||cur*l>0&&Math.abs(cur)>12||sp<maxV()*.4)){off=l>0?41:-41;auto=1;if(z===tO||z===nO){const lim=48+Math.max(0,f-22)*1.1;if(sp>lim){P.v+=(lim-P.v)*Math.min(1,dt*7);gas=Math.min(gas,lim/maxV())}}}}
+ const s=P.tw||P.tq?0:P.st3;const cur=(q-cen)*rs,mv=Math.sign(s)*Math.abs(s)**1.7*72;if(P.off==null)P.off=28;if(Math.abs(s)>.04)P.off=Math.max(cur-7,Math.min(cur+7,P.off+mv*dt));P.off=Math.max(-43,Math.min(43,P.off));let off=P.off,auto=0;
+ if(!carOn()&&!P.tq)for(const c of cars){if(c.axis!==(h?"h":"v"))continue;const f=((h?c.x:c.y)-p)*dir;if(f<-24||f>130)continue;const l=((h?c.y:c.x)-cen)*rs,g=off-l;if(Math.abs(g)<15&&Math.abs(g)>4&&Math.abs(cur-l)>4)off=Math.max(-43,Math.min(43,l+Math.sign(g)*15))}
+const tO=ez&&!navG&&orders.length?orders.find(o=>oN(o)===1):null;
+ if(Math.abs(s)<.12&&!P.tq)for(const z of orders){const g=z.st==="pickup"?z.r:z.h,f=((h?g.x:g.y)-p)*dir,l=((h?g.y:g.x)-cen)*rs;if(f>-30&&f<(l>0?150:110)&&Math.abs(l)<T*2.6&&(z===tO||cur*l>0&&Math.abs(cur)>12||sp<maxV()*.4)){off=l>0?41:-41;auto=1;if(z===tO){const lim=48+Math.max(0,f-22)*1.1;if(sp>lim){P.v+=(lim-P.v)*Math.min(1,dt*7);gas=Math.min(gas,lim/maxV())}}}}
  {let c1=0,c2=0;for(let k=0;k<5;k++){const f=Math.floor(p/T)+dir*k,b=base*7,rL=rs>0?1:0,t=n=>h?f+","+(b+n):(b+n)+","+f;if(CLOSED.has(t(rL)))c1=1;if(CLOSED.has(t(1-rL)))c2=1}if(c1&&!c2)off=Math.min(off,-28);else if(c2&&!c1)off=Math.max(off,28)}
- // 손가락으로 밀 때: 무게가 있는 것처럼 서서히 힘이 붙었다가 서서히 멈추며 옆으로 감(P.lv = 옆으로 가는 속도, 그림은 그만큼 기울고 돌아감)
- {const on=P.mT&&jt&&!P.tq&&!P.uT,tv=on?Math.max(-1,Math.min(1,(off-cur)*3.4/100))*Math.min(100,sp*.95):0;P.lv=(P.lv||0)+(tv-(P.lv||0))*Math.min(1,dt*(on?7:9));if(Math.abs(P.lv)>.5&&!P.tq&&!P.uT){let m=P.lv*dt;const nx=cur+m;if(nx>43&&m>0||nx<-43&&m<0)m=P.lv=0;if(h)P.y+=m*rs;else P.x+=m*rs}}
- const a=P.hd*HP+Math.max(-.6,Math.min(.6,(jt&&P.mT?0:off-cur)/(P.mT?48:95)+(auto||mv>0&&(cur>40||P.off>=43)||mv<0&&(cur<-40||P.off<=-43)?0:mv/Math.max(60,sp))));
+ const a=P.hd*HP+Math.max(-.5,Math.min(.5,(off-cur)/95+(auto||mv>0&&(cur>40||P.off>=43)||mv<0&&(cur<-40||P.off<=-43)?0:mv/Math.max(60,sp))));
  if(!gas)return[0,0];return[Math.cos(a)*gas,Math.sin(a)*gas]}
 // 꺾기 단추: 누르면 무조건 그쪽으로(여러 번 눌러도 그대로). 내가 고른 것을 취소하려면 반대쪽을 누름(그 네거리는 직진)
 function turnB(t){if(TA.on||P.uT)return;const pn=P.tq||(P.rT>0?P.rq:0),can=t<0?P.cL:P.cR;if(pn===-t&&(P.tB||!can)){P.eS=P.eK;P.eC=6;P.tq=P.rq=0;P.tB=P.eA=0;return}P.eA=0;P.tB=1;P.eC=6;if(P.tq===t)return;P.tq=0;P.rq=t;P.rT=5}
@@ -1635,7 +1627,7 @@ function navP(t){const now=performance.now();if(pTo&&t.x===pTo.x&&t.y===pTo.y&&n
  const o=[],snap=(x,y)=>{const a=onC(x),b=onC(y);return[a?rc(x):x,b?rc(y):y]};
  for(const q of[[P.x,P.y],...L.slice(1,-1),[t.x,t.y]]){const s=snap(...q),l=o[o.length-1];if(l&&Math.abs(l[0]-s[0])+Math.abs(l[1]-s[1])<2)continue;o.push(s);const n=o.length;if(n>2){const a=o[n-3],b=o[n-2],c=s;if((a[0]===b[0]&&b[0]===c[0])||(a[1]===b[1]&&b[1]===c[1]))o.splice(n-2,1)}}if(o.length)o.push([t.x,t.y]);pathC=o;
  rtP.fill(0);for(let i=0;i<o.length-1&&i<RS3;i++){const a=o[i],b=o[i+1],ax=a[0]*U,az=a[1]*U,bx=b[0]*U,bz=b[1]*U,dx=bx-ax,dz=bz-az,l=Math.hypot(dx,dz)||1,w=.6,ox=-dz/l*w,oz=dx/l*w,ex=dx/l*w,ez=dz/l*w,y=.05;rtP.set([ax+ox-ex,y,az+oz-ez,ax-ox-ex,y,az-oz-ez,bx-ox+ex,y,bz-oz+ez,ax+ox-ex,y,az+oz-ez,bx-ox+ex,y,bz-oz+ez,bx+ox+ex,y,bz+oz+ez],i*18)}rtG.attributes.position.needsUpdate=true}
-function turnT(){if(P.uT||P.uG)return"";if(P.tq)return P.tq>0?"오른쪽으로 꺾어요 →":"← 왼쪽으로 꺾어요";if(P.rq&&P.rT>0)return P.rq>0?"다음 길에서 오른쪽 →":"← 다음 길에서 왼쪽";if(TCH&&P.hT&&(P.hT<0?P.zL:P.zR))return P.hT<0?"← 왼쪽으로 꾹":"오른쪽으로 꾹 →";if(pathC.length<2)return"";const pp=pathC.slice(0,-1);if(pp.length<2)return"여기서 멈춰요";const f=[Math.cos(P.ang),Math.sin(P.ang)],a=pp[0],b=pp[1],c=pp[2],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);if((dx*f[0]+dy*f[1])/(l||1)<-.5&&l>40)return TCH?"아래로 당기면 유턴 ↓":"뒤로 돌아가요";if(TCH&&!(joy&&joy.on)&&Math.hypot(P.vx,P.vy)<6&&(c||l>60))return"누르고 있으면 달려요";if(!c)return l<60?"여기서 멈춰요":`쭉 ${Math.max(10,Math.round(l*U/10)*10)}m`;return`${Math.round(l*U/10)*10||""}${l*U>=5?"m 앞 ":"지금 "}${dx*(c[1]-b[1])-dy*(c[0]-b[0])>0?"오른쪽 →":"← 왼쪽"}`}
+function turnT(){if(P.uT||P.uG)return"";if(P.tq)return P.tq>0?"오른쪽으로 꺾어요 →":"← 왼쪽으로 꺾어요";if(P.rq&&P.rT>0)return P.rq>0?"다음 길에서 오른쪽 →":"← 다음 길에서 왼쪽";if(P.hT&&(P.hT<0?P.zL:P.zR))return P.hT<0?"← 왼쪽으로 꾹":"오른쪽으로 꾹 →";if(pathC.length<2)return"";const pp=pathC.slice(0,-1);if(pp.length<2)return"여기서 멈춰요";const f=[Math.cos(P.ang),Math.sin(P.ang)],a=pp[0],b=pp[1],c=pp[2],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);if((dx*f[0]+dy*f[1])/(l||1)<-.5&&l>40)return TCH?"아래로 당기면 유턴 ↓":"뒤로 돌아가요";if(TCH&&!(joy&&joy.on)&&Math.hypot(P.vx,P.vy)<6&&(c||l>60))return"누르고 있으면 달려요";if(!c)return l<60?"여기서 멈춰요":`쭉 ${Math.max(10,Math.round(l*U/10)*10)}m`;return`${Math.round(l*U/10)*10||""}${l*U>=5?"m 앞 ":"지금 "}${dx*(c[1]-b[1])-dy*(c[0]-b[0])>0?"오른쪽 →":"← 왼쪽"}`}
 // 룸미러(경찰이 쫓아올 때만)
 const mrt=new T.WebGLRenderTarget(512,160),mcam=new T.PerspectiveCamera(30,3.2,.3,200),oS2=new T.Scene(),oC2=new T.OrthographicCamera(0,1,1,0,-1,1),mq=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:mrt.texture,side:T.DoubleSide,depthTest:false,fog:false}));oS2.add(mq);
 let camL=0,LW=0,LH=0,PRq=Math.min(devicePixelRatio||1,2),lvl=0,fT=0,fN=0,fps=0,lastD=0,camH=null,camV=0,camO=0,camB=16,look=new T.Vector3(),bKey="",sigT=-1,px3=0,pz3=0;const bias=new T.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1);
@@ -1657,7 +1649,7 @@ function draw(tg){if(W!==LW||H!==LH)size(W,H);const now=performance.now(),dt=Mat
  let cb=0;const bs=new T.Vector3(5.6,.5,.5);CLOSED.forEach(k=>{if(cb>=60)return;const[a,b]=k.split(",").map(Number),h0=a%7>=2;setI(conM,cb++,(a+.5)*7,(b+.5)*7,h0?Math.PI/2:0,.9,bs)});conM.count=cb;conM.instanceMatrix.needsUpdate=true;
  if(Math.floor(t*3)!==sigT){sigT=Math.floor(t*3);sigUp()}
  // 나
- bikeLook();pedal(sp,dt);bike.visible=!restIn&&!(P.inv>0&&Math.floor(P.inv*12)%2);bike.position.set(x,0,z);const lv3=(P.lv||0)*(P.tq||P.uT?0:1);bike.rotation.y=h-Math.atan2(lv3,Math.max(70,sp/U))*.75;const av=dt>0?W3(P.ang-(P.la3??P.ang))/dt:0;P.la3=P.ang;const st=cl(av/2.6,-1,1);lean.rotation.z+=((carOn()?0:cl(st*.24+lv3/100*.42,-.46,.46)*cl(sp/10,0,1))-lean.rotation.z)*Math.min(1,dt*6);
+ bikeLook();pedal(sp,dt);bike.visible=!restIn&&!(P.inv>0&&Math.floor(P.inv*12)%2);bike.position.set(x,0,z);const lv3=(P.lv||0)*(P.tq||P.uT?0:1);bike.rotation.y=h-Math.atan2(lv3,Math.max(70,sp/U))*.75;const av=dt>0?W3(P.ang-(P.la3??P.ang))/dt:0;P.la3=P.ang;const st=cl(av/2.6,-1,1);lean.rotation.z+=((carOn()?0:cl(st*.24+lv3/70*.42,-.46,.46)*cl(sp/10,0,1))-lean.rotation.z)*Math.min(1,dt*6);
  // 카메라: 천천히 따라가서 흔들리지 않게
  if(camH==null||Math.hypot(px3-x,pz3-z)>40){camH=h;camV=camO=0;px3=x;pz3=z}const hT=P.hd==null?h:Math.PI/2-P.hd*HP;for(let k=0,n=Math.ceil(dt/.02)||1;k<n;k++){camV=cl(camV+(W3(hT-camH)*8.5-camV*5.8)*dt/n,-1.9,1.9);camH=W3(camH+camV*dt/n)}camO=cl((camO+(x-px3)*Math.cos(camH)-(z-pz3)*Math.sin(camH))*Math.exp(-2*dt),-2.4,2.4);px3=x;pz3=z;let bw=byOn()?18:20;if(P.hd!=null&&!P.uT){const hz=P.hd%2===0,dr=P.hd<2?1:-1,qq=hz?P.y:P.x,cc=(qq-(Math.floor(qq/B7)*B7+56))*(hz?dr:-dr)*U;camL+=(cl(-cc*.62,-3.6,3.6)-camL)*Math.min(1,dt*1.8)}while(bw>4&&!isRoad(Math.floor((x-Math.sin(camH)*(bw+.8))/7),Math.floor((z-Math.cos(camH)*(bw+.8))/7)))bw-=.4;camB+=(bw-camB)*Math.min(1,dt*(bw<camB?9:2.5));const cx3=Math.sin(camH),cz3=Math.cos(camH),bk3=camB,sk=shake>0?.12:0;const cO=camO+camL,ox3=-cO*cz3,oz3=cO*cx3;cam.position.set(x+ox3-cx3*bk3+(Math.random()-.5)*sk,4.4+camB*.31+(Math.random()-.5)*sk,z+oz3-cz3*bk3);look.set(x+ox3+cx3*9,.9,z+oz3+cz3*9);cam.lookAt(look);
  GU.bike.value.set(x,0,z);GU.bd.value.set(Math.cos(P.ang),Math.sin(P.ang));
